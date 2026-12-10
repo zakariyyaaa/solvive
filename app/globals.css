@@ -34,7 +34,7 @@
   --shadow-pill: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
 
   --background-image-sol: linear-gradient(135deg, #a98bff 0%, #3ddc84 100%);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
 }
 
