@@ -5,6 +5,8 @@ import { CardError, CardFallback, IndicatorCard } from "@/components/IndicatorCa
 import { PageHeader } from "@/components/PageHeader";
 import { RainbowChart } from "@/components/charts/RainbowChart";
 import { DecayCurve, DeltaList, Donut, SeasonDial, Waffle, ZeroColumns } from "@/components/charts/Mini";
+import { SolPriceCard } from "@/components/SolPriceCard";
+import { getSolPrice } from "@/lib/metrics/solPrice";
 import { BANDS, getSolRainbow } from "@/lib/metrics/rainbow";
 import { getMemecoinSeason } from "@/lib/metrics/memecoinSeason";
 import { getNarratives } from "@/lib/metrics/narratives";
@@ -34,7 +36,6 @@ const Rainbow = () =>
     <IndicatorCard
       href="/rainbow"
       subtitle="Price against its long-run log-trend bands"
-      className="xl:col-span-2"
       title="SOL Rainbow"
       value={<span style={{ color: `var(--color-${BANDS[r.band].colour})` }}>{BANDS[r.band].label}</span>}
       insight={`${usd(r.price)} is ${r.z > 0 ? "+" : ""}${r.z.toFixed(2)}σ from SOL's log trend of ${usd(r.trend)}.`}
@@ -42,6 +43,9 @@ const Rainbow = () =>
       <RainbowChart rainbow={r} compact />
     </IndicatorCard>
   ));
+
+const Price = () =>
+  load("Solana", "/rainbow", getSolPrice, (p) => <SolPriceCard data={p} className="md:col-span-2 xl:row-span-2" />);
 
 const Season = () =>
   load("Memecoin Season", "/memecoin-season", getMemecoinSeason, ({ d30 }) => (
@@ -160,9 +164,10 @@ const Survival = () =>
 
 const SECTIONS = [
   {
-    title: "Price & positioning",
+    title: "SOL price & positioning",
     blurb: "Where SOL trades against its long-run trend, and how perp traders are leaning.",
     cards: [
+      { title: "Solana", C: Price },
       { title: "SOL Rainbow", C: Rainbow },
       { title: "SOL Funding & OI", C: Derivatives },
     ],
