@@ -1,0 +1,21 @@
+export function pct(rate: number) {
+  if (rate === 0) return "0%";
+  if (rate < 0.01) return "<1%";
+  return `${(rate * 100).toFixed(rate < 0.1 ? 1 : 0)}%`;
+}
+
+const compactUsd = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+export const usd = (n: number) => compactUsd.format(n);
+
+export function age(iso: string | null, now: number) {
+  if (!iso) return "unknown age";
+  const days = Math.floor((now - Date.parse(iso)) / 86_400_000);
+  if (days < 1) return "under a day";
+  return `${days} day${days === 1 ? "" : "s"}`;
+}
