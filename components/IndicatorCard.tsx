@@ -1,48 +1,53 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { Eyebrow } from "./Card";
 
 export function IndicatorCard({
   href,
-  group,
+  subtitle,
   title,
   value,
   insight,
   children,
+  className = "",
 }: {
   href: string;
-  group: string;
+  subtitle: string;
   title: string;
   value: ReactNode;
   insight: ReactNode;
   children?: ReactNode;
+  className?: string;
 }) {
   return (
     <Link
       href={href}
-      className="group bg-surface border-line rounded-card shadow-card hover:border-accent flex flex-col gap-3 border p-5 transition-colors"
+      className={`group bg-surface border-line rounded-card hover:border-line-strong flex flex-col border p-1.5 transition-colors ${className}`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <Eyebrow>{group}</Eyebrow>
-          <p className="mt-0.5 font-semibold">{title}</p>
+      <div className="flex items-start justify-between gap-3 px-3.5 pt-3 pb-3">
+        <div className="min-w-0">
+          <p className="font-semibold">{title}</p>
+          <p className="text-ink-muted truncate text-sm">{subtitle}</p>
         </div>
         <ArrowUpRight size={18} className="text-ink-muted group-hover:text-accent shrink-0 transition-colors" />
       </div>
-      <p className="font-mono text-2xl font-semibold tracking-tight">{value}</p>
-      {children && <div className="min-h-12">{children}</div>}
-      <p className="text-ink-secondary mt-auto text-sm">{insight}</p>
+      <div className="bg-surface-sunken border-line-strong flex flex-1 flex-col gap-3 rounded-xl border p-4">
+        <p className="font-mono text-2xl font-semibold tracking-tight">{value}</p>
+        {children && <div className="py-1">{children}</div>}
+        <p className="text-ink-secondary mt-auto text-sm">{insight}</p>
+      </div>
     </Link>
   );
 }
 
 export function CardFallback({ title }: { title: string }) {
   return (
-    <div className="bg-surface border-line rounded-card flex min-h-56 flex-col gap-3 border p-5">
-      <p className="font-semibold">{title}</p>
-      <div className="bg-surface-sunken h-8 w-24 animate-pulse rounded-lg" />
-      <div className="bg-surface-sunken h-12 animate-pulse rounded-lg" />
+    <div className="bg-surface border-line rounded-card flex min-h-64 flex-col border p-1.5">
+      <p className="px-3.5 pt-3 pb-3 font-semibold">{title}</p>
+      <div className="bg-surface-sunken border-line-strong flex flex-1 flex-col gap-3 rounded-xl border p-4">
+        <div className="bg-line-strong h-8 w-24 animate-pulse rounded-lg" />
+        <div className="bg-line-strong h-16 animate-pulse rounded-lg" />
+      </div>
     </div>
   );
 }

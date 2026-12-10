@@ -29,7 +29,7 @@ async function items(): Promise<Item[]> {
   }
   if (perps.status === "fulfilled") {
     const p = perps.value;
-    out.push({ label: "Funding", value: `${p.weightedFunding >= 0 ? "+" : ""}${p.weightedFunding.toFixed(4)}%`, tone: p.weightedFunding >= 0 ? "alive" : "dead" });
+    out.push({ label: "Funding", value: `${p.weightedFunding >= 0 ? "+" : ""}${p.weightedFunding.toFixed(Math.abs(p.weightedFunding) < 0.001 ? 6 : 4)}%`, tone: p.weightedFunding >= 0 ? "alive" : "dead" });
     out.push({ label: "SOL OI", value: usd(p.openInterest) });
   }
   if (dex.status === "fulfilled" && dex.value.dexes[0]) {
