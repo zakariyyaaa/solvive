@@ -18,11 +18,14 @@ export type SurvivalReport = {
   source: DataSource;
   generatedAt: string;
   rule: typeof ALIVE_RULE;
-  pagesPerCohort: number;
+  samplePerCohort: number;
   launchpads: LaunchpadReport[];
 };
 
-const PAGES_PER_COHORT = 3;
+// The megafilter returns the newest pools first, so one query per cohort would
+// sample only the last few minutes of the day. Six 4-hour slices spread it out.
+const SLICES_PER_COHORT = 6;
+const SLICE_HOURS = 24 / SLICES_PER_COHORT;
 // The public API allows ~30 calls a minute; two pages per launchpad keeps a cold
 // preview report under a minute.
 const PREVIEW_PAGES = 2;
@@ -47,11 +50,9 @@ async function launchPoolsByCohort(dex: string, source: DataSource, now: number)
 
   if (source === "coingecko") {
     const jobs = COHORT_DAYS.flatMap((days) =>
-      Array.from({ length: PAGES_PER_COHORT }, (_, p) => ({ days, page: p + 1 })),
+      Array.from({ length: SLICES_PER_COHORT }, (_, s) => ({ days, from: days * 24 + s * SLICE_HOURS })),
     );
-    const pages = await inParallel(jobs, 6, ({ days, page }) =>
-      megafilterLaunches(dex, days * 24, days * 24 + 24, page),
-    );
+    const pages = await inParallel(jobs, 6, ({ from }) => megafilterLaunches(dex, from, from + SLICE_HOURS, 1));
     jobs.forEach(({ days }, i) => byCohort.set(days, [...(byCohort.get(days) ?? []), ...pages[i]]));
     return byCohort;
   }
@@ -106,10 +107,11 @@ async function buildLaunchpad(lp: Launchpad, source: DataSource, now: number): P
   }
 }
 
-export async function getSurvivalReport(): Promise<SurvivalReport> {
+// The source is an argument so it is part of the cache key: adding an API key
+// must not keep serving a cached preview report.
+export async function getSurvivalReport(source: DataSource = dataSource()): Promise<SurvivalReport> {
   "use cache";
 
-  const source = dataSource();
   const now = Date.now();
   const launchpads = await inParallel(LAUNCHPADS, source === "coingecko" ? 5 : 1, (lp) =>
     buildLaunchpad(lp, source, now),
@@ -122,7 +124,7 @@ export async function getSurvivalReport(): Promise<SurvivalReport> {
     source,
     generatedAt: new Date(now).toISOString(),
     rule: ALIVE_RULE,
-    pagesPerCohort: PAGES_PER_COHORT,
+    samplePerCohort: SLICES_PER_COHORT * 20,
     launchpads,
   };
 }

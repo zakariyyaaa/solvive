@@ -31,11 +31,13 @@ export function SurvivalView({ report }: { report: SurvivalReport }) {
   const worst = withData.at(-1);
 
   const shareText =
-    best && worst
+    best && worst && best.c!.aliveRate > worst.c!.aliveRate
       ? `Of Solana tokens launched ${day} day${day === 1 ? "" : "s"} ago, ${pct(all.rate)} still trade. ` +
         `Best: ${best.l.name} (${pct(best.c!.aliveRate)}). Worst: ${worst.l.name} (${pct(worst.c!.aliveRate)}). ` +
         `Data: @coingecko`
-      : "";
+      : all.sampled
+        ? `Of ${all.sampled} Solana tokens launched ${day} day${day === 1 ? "" : "s"} ago on 5 launchpads, ${pct(all.rate)} still trade with real liquidity. Data: @coingecko`
+        : "";
 
   const graduatedKnown = report.launchpads.reduce((n, l) => n + (l.cohorts.find((c) => c.days === day)?.graduatedKnown ?? 0), 0);
   const graduated = report.launchpads.reduce((n, l) => n + (l.cohorts.find((c) => c.days === day)?.graduated ?? 0), 0);
@@ -46,8 +48,12 @@ export function SurvivalView({ report }: { report: SurvivalReport }) {
       note: all.sampled ? `${all.alive} of ${all.sampled} launches` : "no launches sampled",
     },
     { label: "Graduated", value: graduatedKnown ? pct(graduated / graduatedKnown) : "n/a", note: "left the bonding curve" },
-    { label: "Best launchpad", value: best?.l.name ?? "n/a", note: best ? `${pct(best.c!.aliveRate)} alive` : "" },
-    { label: "Worst launchpad", value: worst?.l.name ?? "n/a", note: worst ? `${pct(worst.c!.aliveRate)} alive` : "" },
+    best && best.c!.aliveRate > 0
+      ? { label: "Best launchpad", value: best.l.name, note: `${pct(best.c!.aliveRate)} alive` }
+      : { label: "Best launchpad", value: "None", note: "no launchpad kept a launch alive" },
+    worst && best && worst.c!.aliveRate < best.c!.aliveRate
+      ? { label: "Worst launchpad", value: worst.l.name, note: `${pct(worst.c!.aliveRate)} alive` }
+      : { label: "Worst launchpad", value: "All tied", note: "every launchpad scores the same" },
   ];
 
   return (
