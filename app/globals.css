@@ -29,7 +29,7 @@
   --color-violet: #a98bff;
   --color-violet-soft: rgba(169, 139, 255, 0.16);
 
-  --radius-card: 22px;
+  --radius-card: 16px;
   --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.015);
   --shadow-pill: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
 
