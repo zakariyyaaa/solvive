@@ -5,6 +5,8 @@ import "server-only";
 // JSON:API shapes but no megafilter, so the report runs in a labelled preview mode.
 const PRO_BASE = "https://pro-api.coingecko.com/api/v3/onchain";
 const PUBLIC_BASE = "https://api.geckoterminal.com/api/v2";
+const PRO_ROOT = "https://pro-api.coingecko.com/api/v3";
+const PUBLIC_ROOT = "https://api.coingecko.com/api/v3";
 
 export type DataSource = "coingecko" | "public-preview";
 
@@ -49,9 +51,10 @@ export type Token = {
 
 type ListResponse<T, I = Pool> = { data: T[]; included?: I[] };
 
-async function get<T>(path: string, params: Record<string, string | number> = {}): Promise<T> {
+async function get<T>(path: string, params: Record<string, string | number> = {}, root = false): Promise<T> {
   const key = process.env.COINGECKO_API_KEY;
-  const url = new URL((key ? PRO_BASE : PUBLIC_BASE) + path);
+  const base = root ? (key ? PRO_ROOT : PUBLIC_ROOT) : key ? PRO_BASE : PUBLIC_BASE;
+  const url = new URL(base + path);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
 
   const headers: Record<string, string> = { accept: "application/json" };
@@ -101,6 +104,23 @@ export async function tokensByAddress(addresses: string[], withTopPools = false)
     );
     out.tokens.push(...res.data);
     out.pools.push(...(res.included ?? []));
+  }
+  return out;
+}
+
+export function coingecko<T>(path: string, params: Record<string, string | number> = {}) {
+  return get<T>(path, params, true);
+}
+
+export async function topSolanaPools(pages: number) {
+  const out: { pools: Pool[]; dexNames: Map<string, string> } = { pools: [], dexNames: new Map() };
+  for (let page = 1; page <= pages; page++) {
+    const res = await get<ListResponse<Pool, { id: string; type: string; attributes: { name: string } }>>(
+      "/pools/megafilter",
+      { networks: "solana", sort: "h24_volume_usd_desc", include: "dex", page },
+    );
+    out.pools.push(...res.data);
+    for (const inc of res.included ?? []) if (inc.type === "dex") out.dexNames.set(inc.id, inc.attributes.name);
   }
   return out;
 }

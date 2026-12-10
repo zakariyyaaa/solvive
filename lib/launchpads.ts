@@ -13,7 +13,7 @@ export const LAUNCHPADS: Launchpad[] = [
   { dex: "raydium-launchlab", name: "Raydium LaunchLab", site: "https://raydium.io/launchpad" },
 ];
 
-export const COHORT_DAYS = [1, 3, 7, 14, 30] as const;
+export const COHORT_DAYS = [1, 2, 3, 5, 7] as const;
 export type CohortDay = (typeof COHORT_DAYS)[number];
 
 export const ALIVE_RULE = {

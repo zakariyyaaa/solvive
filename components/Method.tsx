@@ -12,7 +12,7 @@ export function Method({ report }: { report: SurvivalReport }) {
         </div>
         <div className="text-ink-secondary flex flex-col gap-3 text-sm md:col-span-2">
           <p>
-            For each launchpad and each cohort (launched 1, 3, 7, 14 and 30 days ago, a 24-hour window each), we take up
+            For each launchpad and each cohort (launched 1, 2, 3, 5 and 7 days ago, a 24-hour window each), we take up
             to {report.samplePerCohort} launch pools from CoinGecko&apos;s onchain megafilter: the newest 20 from each
             4-hour slice of the window, so the sample spans the whole day. Each pool is one token launch.
           </p>
@@ -21,6 +21,11 @@ export function Method({ report }: { report: SurvivalReport }) {
             {usd(report.rule.minLiquidityUsd)} of liquidity across its pools and {usd(report.rule.minVolume24hUsd)} of
             volume in the last 24 hours. Graduated tokens are judged on their migrated pools, so leaving the bonding curve
             does not count as dying. Bars show a 95% Wilson interval, because a sample this size has real error.
+          </p>
+          <p>
+            We stop at day 7 on purpose. CoinGecko&apos;s onchain listing drops dead pools after about a week, so an older
+            cohort would only contain the tokens that survived, and its rate would be survivor bias. Cohorts thin out before
+            then too (the sampled count is on every row), which makes the day 5 and 7 rates an upper bound.
           </p>
           <p className="text-ink-muted">
             Report built {new Date(report.generatedAt).toUTCString()} and cached for an hour. Data by{" "}

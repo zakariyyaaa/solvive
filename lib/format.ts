@@ -19,3 +19,13 @@ export function age(iso: string | null, now: number) {
   if (days < 1) return "under a day";
   return `${days} day${days === 1 ? "" : "s"}`;
 }
+
+export function signedPct(n: number, digits = 1) {
+  return `${n > 0 ? "+" : ""}${n.toFixed(digits)}%`;
+}
+
+const compactNum = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
+export const compact = (n: number) => compactNum.format(n);
+
+export const shortDate = (t: number) =>
+  new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });

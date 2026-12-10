@@ -66,7 +66,7 @@ export function SurvivalView({ report }: { report: SurvivalReport }) {
         </div>
       )}
 
-      <div id="overview" className="flex scroll-mt-5 flex-wrap items-end justify-between gap-4 pt-2">
+      <div className="flex flex-wrap items-end justify-between gap-4 pt-2">
         <div className="max-w-3xl">
           <Eyebrow>Solana launchpad survival</Eyebrow>
           <h1 className="mt-2 text-3xl leading-tight font-semibold tracking-tight md:text-4xl">

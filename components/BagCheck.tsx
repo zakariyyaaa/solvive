@@ -80,11 +80,10 @@ export function BagCheck({ report }: { report: SurvivalReport }) {
     <Card id="bag" className="flex flex-col gap-5">
 
         <div>
-          <Eyebrow>Your bag</Eyebrow>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight">Which of your launchpad tokens are still alive?</h2>
+          <Eyebrow>Connect or paste</Eyebrow>
           <p className="text-ink-secondary mt-1 text-sm">
-            Connect a Solana wallet or paste any address. We read its token accounts onchain and check each launchpad
-            token against the same rule as the study.
+            Connect a Solana wallet or paste any address. We read its token accounts onchain, then check each launchpad
+            token&apos;s liquidity and volume on CoinGecko.
           </p>
         </div>
 
