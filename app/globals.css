@@ -1,37 +1,39 @@
 @import "tailwindcss";
 
-/* Light skin with a Solana purple-to-green accent. Every colour in the app comes from these tokens. */
+/* Dark terminal skin: near-black page, raised charcoal cards, a lime accent for
+   what is live or active, mono numerals. Every colour comes from these tokens. */
 @theme static {
-  --color-page: #ffffff;
-  --color-surface: #ffffff;
-  --color-surface-sunken: #f4f5f8;
-  --color-surface-pill: #eef0f4;
+  --color-page: #08080a;
+  --color-surface: #121215;
+  --color-surface-sunken: #1a1a1f;
+  --color-surface-pill: #1d1d23;
 
-  --color-ink: #0d0f14;
-  --color-ink-secondary: #626879;
-  --color-ink-muted: #9298a8;
-  --color-ink-inverse: #ffffff;
+  --color-ink: #f4f4f6;
+  --color-ink-secondary: #a3a3ad;
+  --color-ink-muted: #6d6d78;
+  --color-ink-inverse: #0a0a0c;
 
-  --color-line: #e8eaf0;
-  --color-line-strong: #dcdfe6;
+  --color-line: #222228;
+  --color-line-strong: #2f2f37;
 
-  --color-accent: #9945ff;
-  --color-accent-hover: #8233f0;
-  --color-accent-soft: #f4edff;
+  --color-accent: #d8f542;
+  --color-accent-hover: #c6e632;
+  --color-accent-soft: rgba(216, 245, 66, 0.12);
 
-  --color-alive: #0b9e64;
-  --color-alive-soft: #e3f9ef;
-  --color-dead: #e5484d;
-  --color-dead-soft: #fdecec;
-  --color-warn: #c27803;
-  --color-warn-soft: #fdf4e3;
+  --color-alive: #3ddc84;
+  --color-alive-soft: rgba(61, 220, 132, 0.14);
+  --color-dead: #ff5c63;
+  --color-dead-soft: rgba(255, 92, 99, 0.13);
+  --color-warn: #f5a524;
+  --color-warn-soft: rgba(245, 165, 36, 0.13);
+  --color-violet: #a98bff;
+  --color-violet-soft: rgba(169, 139, 255, 0.16);
 
+  --radius-card: 22px;
+  --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.015);
+  --shadow-pill: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
 
-  --radius-card: 20px;
-  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.03);
-  --shadow-pill: 0 1px 2px rgba(16, 24, 40, 0.08);
-
-  --background-image-sol: linear-gradient(135deg, #9945ff 0%, #14f195 100%);
+  --background-image-sol: linear-gradient(135deg, #a98bff 0%, #3ddc84 100%);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -39,26 +41,26 @@
 /* Series colours are read by name from SVG and inline styles, never through a
    utility class, so they must be emitted even though no class uses them. */
 @theme static {
-  --color-series-1: #9945ff;
-  --color-series-2: #14c785;
-  --color-series-3: #3b82f6;
-  --color-series-4: #f59e0b;
-  --color-series-5: #ec4899;
-  --color-series-6: #06b6d4;
-  --color-series-7: #64748b;
-  --color-sol-green: #14f195;
-  --color-sol-purple: #9945ff;
-  --color-band-1: #2f6bff;
-  --color-band-2: #19a7e8;
-  --color-band-3: #14c785;
-  --color-band-4: #a3d936;
-  --color-band-5: #f5c518;
-  --color-band-6: #f59e0b;
-  --color-band-7: #ef4444;
+  --color-series-1: #d8f542;
+  --color-series-2: #a98bff;
+  --color-series-3: #3ddc84;
+  --color-series-4: #ff9f43;
+  --color-series-5: #ff6fae;
+  --color-series-6: #38d5f2;
+  --color-series-7: #5b5b66;
+  --color-sol-green: #3ddc84;
+  --color-sol-purple: #a98bff;
+  --color-band-1: #5b7cff;
+  --color-band-2: #38c6f2;
+  --color-band-3: #3ddc84;
+  --color-band-4: #c2ef4e;
+  --color-band-5: #ffd23f;
+  --color-band-6: #ff9f43;
+  --color-band-7: #ff5c63;
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 body {
@@ -68,4 +70,34 @@ body {
 
 ::selection {
   background: var(--color-accent-soft);
+}
+
+/* Segmented "block" fill used by progress and bar charts: the bar's colour shows
+   through a mask of square cells with gaps between them. */
+.blocks {
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 8px, transparent 8px 11px);
+  mask-image: repeating-linear-gradient(90deg, #000 0 8px, transparent 8px 11px);
+}
+
+@keyframes ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.ticker-track {
+  animation: ticker 60s linear infinite;
+}
+
+.ticker-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+  }
 }

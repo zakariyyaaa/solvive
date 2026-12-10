@@ -95,7 +95,14 @@ const Derivatives = () =>
       title="SOL Funding & OI"
       value={`${d.weightedFunding >= 0 ? "+" : ""}${d.weightedFunding.toFixed(4)}%`}
       insight={`${Math.abs(d.weightedFunding) < 0.001 ? "Flat" : d.weightedFunding >= 0 ? "Longs pay shorts" : "Shorts pay longs"}, OI-weighted across ${d.perps.length} perps with ${usd(d.openInterest)} open.`}
-    />
+    >
+      <ShareBar
+        parts={[
+          ...d.perps.slice(0, 3).map((p, i) => ({ key: p.market + p.symbol, share: p.share, colour: COLOURS[i], label: p.market.replace(" (Futures)", "") })),
+          { key: "rest", share: d.perps.slice(3).reduce((s, p) => s + p.share, 0), colour: "series-7", label: "Other" },
+        ]}
+      />
+    </IndicatorCard>
   ));
 
 const Treasuries = () =>
@@ -106,7 +113,14 @@ const Treasuries = () =>
       title="SOL Treasuries"
       value={`${compact(t.totalHoldings)} SOL`}
       insight={`${t.companies.length} public companies, ${t.supplyShare.toFixed(2)}% of supply. ${t.companies[0].name} holds ${(t.companies[0].share * 100).toFixed(0)}%.`}
-    />
+    >
+      <ShareBar
+        parts={[
+          ...t.companies.slice(0, 3).map((c, i) => ({ key: c.symbol + c.name, share: c.share, colour: COLOURS[i], label: c.symbol })),
+          { key: "rest", share: t.companies.slice(3).reduce((s, c) => s + c.share, 0), colour: "series-7", label: "Other" },
+        ]}
+      />
+    </IndicatorCard>
   ));
 
 const Survival = () =>

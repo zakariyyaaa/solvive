@@ -30,7 +30,7 @@ export function IndicatorCard({
         </div>
         <ArrowUpRight size={18} className="text-ink-muted group-hover:text-accent shrink-0 transition-colors" />
       </div>
-      <p className="text-2xl font-semibold tracking-tight">{value}</p>
+      <p className="font-mono text-2xl font-semibold tracking-tight">{value}</p>
       {children && <div className="min-h-12">{children}</div>}
       <p className="text-ink-secondary mt-auto text-sm">{insight}</p>
     </Link>

@@ -18,7 +18,7 @@ export function Stat({ label, value, note }: { label: string; value: ReactNode; 
   return (
     <div className="bg-surface border-line rounded-card shadow-card flex flex-col gap-1 border p-5">
       <p className="text-ink-secondary text-sm">{label}</p>
-      <p className="truncate text-2xl font-semibold tracking-tight">{value}</p>
+      <p className="truncate font-mono text-2xl font-semibold tracking-tight">{value}</p>
       {note && <p className="text-ink-muted text-xs">{note}</p>}
     </div>
   );

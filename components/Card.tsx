@@ -47,8 +47,8 @@ export function Segmented<T extends string | number>({
           onClick={() => onChange(o)}
           className={
             o === value
-              ? "bg-surface text-accent shadow-pill rounded-full px-3.5 py-1 font-medium"
-              : "text-ink-secondary hover:text-ink rounded-full px-3.5 py-1"
+              ? "bg-line-strong text-ink rounded-full px-3.5 py-1 font-mono font-medium"
+              : "text-ink-secondary hover:text-ink rounded-full px-3.5 py-1 font-mono"
           }
         >
           {format(o)}

@@ -7,20 +7,17 @@ import { NAV, TABS } from "@/lib/nav";
 export function TopTabs() {
   const path = usePathname();
   return (
-    <nav className="bg-surface-pill ml-6 hidden items-center gap-1 rounded-full p-1 text-sm lg:flex">
+    <nav className="ml-6 hidden h-full items-center gap-1 text-sm lg:flex">
       {TABS.map((t) => {
         const active = t.match ? t.match.includes(path) : path === t.href;
         return (
           <Link
             key={t.href}
             href={t.href}
-            className={
-              active
-                ? "bg-surface text-accent shadow-pill rounded-full px-4 py-1.5 font-medium"
-                : "text-ink-secondary hover:text-ink rounded-full px-4 py-1.5 transition-colors"
-            }
+            className={`relative flex h-full items-center px-1 ${active ? "text-ink" : "text-ink-secondary hover:text-ink"}`}
           >
-            {t.label}
+            <span className={`rounded-xl px-4 py-2 font-medium transition-colors ${active ? "bg-surface-pill" : ""}`}>{t.label}</span>
+            {active && <span className="bg-accent absolute inset-x-3 bottom-0 h-0.5 rounded-full" />}
           </Link>
         );
       })}
@@ -45,11 +42,11 @@ export function SideNav() {
                     href={item.href}
                     className={
                       active
-                        ? "bg-accent-soft text-accent flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium"
-                        : "text-ink-secondary hover:bg-surface-sunken hover:text-accent flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors"
+                        ? "bg-surface-pill text-ink flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium"
+                        : "text-ink-secondary hover:bg-surface-sunken hover:text-ink flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors"
                     }
                   >
-                    <Icon size={18} />
+                    <Icon size={18} className={active ? "text-accent" : ""} />
                     {item.label}
                   </Link>
                 </li>
@@ -65,14 +62,14 @@ export function SideNav() {
 export function MobileNav() {
   const path = usePathname();
   return (
-    <nav className="border-line bg-surface flex gap-1 overflow-x-auto border-b px-3 py-2 lg:hidden">
+    <nav className="border-line bg-page flex gap-1 overflow-x-auto border-b px-3 py-2 lg:hidden">
       {NAV.flatMap((g) => g.items).map((item) => (
         <Link
           key={item.href}
           href={item.href}
           className={
             path === item.href
-              ? "bg-accent-soft text-accent shrink-0 rounded-full px-3 py-1.5 text-sm font-medium"
+              ? "bg-surface-pill text-accent shrink-0 rounded-full px-3 py-1.5 text-sm font-medium"
               : "text-ink-secondary shrink-0 rounded-full px-3 py-1.5 text-sm"
           }
         >

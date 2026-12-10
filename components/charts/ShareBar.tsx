@@ -1,7 +1,7 @@
 export function ShareBar({ parts }: { parts: { key: string; share: number; colour: string; label: string }[] }) {
   return (
     <div>
-      <div className="flex h-3 w-full overflow-hidden rounded-full">
+      <div className="blocks flex h-3 w-full">
         {parts.map((p) => (
           <span key={p.key} title={`${p.label}: ${(p.share * 100).toFixed(1)}%`} style={{ width: `${p.share * 100}%`, background: `var(--color-${p.colour})` }} />
         ))}
@@ -10,7 +10,7 @@ export function ShareBar({ parts }: { parts: { key: string; share: number; colou
         {parts.map((p) => (
           <li key={p.key} className="text-ink-secondary flex items-center gap-1.5">
             <span className="size-2 rounded-full" style={{ background: `var(--color-${p.colour})` }} />
-            {p.label} <span className="text-ink font-medium">{(p.share * 100).toFixed(1)}%</span>
+            {p.label} <span className="text-ink font-mono font-medium">{(p.share * 100).toFixed(1)}%</span>
           </li>
         ))}
       </ul>

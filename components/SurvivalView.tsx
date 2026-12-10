@@ -187,7 +187,7 @@ export function SurvivalView({ report }: { report: SurvivalReport }) {
                     <span className="text-dead text-xs">Couldn&apos;t load: {l.error.slice(0, 80)}</span>
                   ) : c && c.sampled ? (
                     <div className="flex items-center gap-3">
-                      <span className="w-12 font-semibold tabular-nums">{pct(c.aliveRate)}</span>
+                      <span className="w-12 font-semibold font-mono tabular-nums">{pct(c.aliveRate)}</span>
                       <div className="bg-surface-pill relative h-2 w-40 rounded-full" title="95% confidence interval">
                         <div
                           className="bg-accent-soft absolute inset-y-0 rounded-full"
@@ -198,7 +198,7 @@ export function SurvivalView({ report }: { report: SurvivalReport }) {
                           style={{ width: `${c.aliveRate * 100}%` }}
                         />
                       </div>
-                      <span className="text-ink-muted text-xs tabular-nums">
+                      <span className="text-ink-muted text-xs font-mono tabular-nums">
                         ±{Math.round(((c.interval[1] - c.interval[0]) / 2) * 100)}pt
                       </span>
                     </div>
@@ -206,8 +206,8 @@ export function SurvivalView({ report }: { report: SurvivalReport }) {
                     <span className="text-ink-muted">No launches sampled</span>
                   )}
                 </td>
-                <td className="text-ink-secondary px-3 py-4 text-right tabular-nums">{c?.sampled ?? 0}</td>
-                <td className="text-ink-secondary px-6 py-4 text-right tabular-nums">
+                <td className="text-ink-secondary px-3 py-4 text-right font-mono tabular-nums">{c?.sampled ?? 0}</td>
+                <td className="text-ink-secondary px-6 py-4 text-right font-mono tabular-nums">
                   {c && c.graduatedKnown ? pct(c.graduated / c.graduatedKnown) : "n/a"}
                 </td>
               </tr>

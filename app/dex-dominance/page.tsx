@@ -67,9 +67,9 @@ async function Dex() {
             {dexes.map((d) => (
               <tr key={d.id} className="border-line border-b last:border-0">
                 <td className="px-5 py-3 font-medium">{d.name}</td>
-                <td className="px-3 py-3 text-right tabular-nums">{usd(d.volume)}</td>
-                <td className="px-3 py-3 text-right tabular-nums">{(d.share * 100).toFixed(1)}%</td>
-                <td className="text-ink-secondary px-5 py-3 text-right tabular-nums">{d.pools}</td>
+                <td className="px-3 py-3 text-right font-mono tabular-nums">{usd(d.volume)}</td>
+                <td className="px-3 py-3 text-right font-mono tabular-nums">{(d.share * 100).toFixed(1)}%</td>
+                <td className="text-ink-secondary px-5 py-3 text-right font-mono tabular-nums">{d.pools}</td>
               </tr>
             ))}
           </tbody>

@@ -10,13 +10,16 @@ import { PageHeader, Stat } from "./PageHeader";
 export function SeasonGauge({ index }: { index: number }) {
   return (
     <div>
-      <div className="relative h-3 rounded-full" style={{ background: "linear-gradient(90deg, var(--color-sol-purple), var(--color-line-strong) 50%, var(--color-sol-green))" }}>
+      <div className="blocks bg-line-strong relative h-4">
         <span
-          className="border-surface bg-ink absolute top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-4"
-          style={{ left: `${index}%` }}
+          className="absolute inset-y-0 left-0"
+          style={{
+            width: `${index}%`,
+            background: `var(--color-${index >= 75 ? "alive" : index <= 25 ? "violet" : "accent"})`,
+          }}
         />
       </div>
-      <div className="text-ink-muted mt-2 flex justify-between text-xs">
+      <div className="text-ink-muted mt-2 flex justify-between font-mono text-xs">
         <span>SOL season ≤ 25</span>
         <span>Memecoin season ≥ 75</span>
       </div>
