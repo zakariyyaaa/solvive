@@ -14,10 +14,9 @@ export function TopTabs() {
           <Link
             key={t.href}
             href={t.href}
-            className={`relative flex h-full items-center px-1 ${active ? "text-ink" : "text-ink-secondary hover:text-ink"}`}
+            className={`flex h-full items-center px-4 font-medium transition-colors ${active ? "text-accent" : "text-ink-secondary hover:text-ink"}`}
           >
-            <span className={`rounded-xl px-4 py-2 font-medium transition-colors ${active ? "bg-surface-pill" : ""}`}>{t.label}</span>
-            {active && <span className="bg-accent absolute inset-x-3 bottom-0 h-0.5 rounded-full" />}
+            {t.label}
           </Link>
         );
       })}
@@ -42,11 +41,11 @@ export function SideNav() {
                     href={item.href}
                     className={
                       active
-                        ? "bg-surface-pill text-ink flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium"
-                        : "text-ink-secondary hover:bg-surface-sunken hover:text-ink flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors"
+                        ? "bg-surface-pill text-accent flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm font-semibold"
+                        : "text-ink-secondary hover:bg-surface-sunken hover:text-ink flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm transition-colors"
                     }
                   >
-                    <Icon size={18} className={active ? "text-accent" : ""} />
+                    <Icon size={18} />
                     {item.label}
                   </Link>
                 </li>
