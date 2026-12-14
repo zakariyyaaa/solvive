@@ -137,4 +137,14 @@ database; only levels use Upstash Redis.
 
 ## Screenshots
 
-_To be added._
+**Overview**: the odds a pump.fun launch reaches a CoinGecko listing, the launch journey, and the Wallet Tracker.
+
+![Overview](docs/screenshots/overview.png)
+
+**Memecoin Season**: how many of the top 50 Solana memecoins beat SOL over 30 days.
+
+![Memecoin Season](docs/screenshots/memecoin-season.png)
+
+**Narrative Rotation**: each narrative's share of market cap this week against last, with its leaders.
+
+![Narrative Rotation](docs/screenshots/narratives.png)
