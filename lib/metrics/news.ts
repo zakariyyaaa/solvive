@@ -25,7 +25,7 @@ export async function getCoinNews(
   coinId: string,
   limit = 6,
 ): Promise<NewsItem[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   const articles = await coingecko<Article[]>("/news", { coin_id: coinId });
   const seen = new Set<string>();

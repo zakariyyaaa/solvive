@@ -53,6 +53,29 @@ export type Token = {
 
 type ListResponse<T, I = Pool> = { data: T[]; included?: I[] };
 
+// Caps calls in flight per server instance, so one cold page load can't burst
+// past CoinGecko's per-minute limit on its own.
+const MAX_IN_FLIGHT = 6;
+let inFlight = 0;
+const waiting: (() => void)[] = [];
+// After a 429 every call in the instance waits, instead of each one retrying on
+// its own clock: separate retries keep the key over the limit for minutes.
+let pausedUntil = 0;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function throttled<T>(task: () => Promise<T>): Promise<T> {
+  if (inFlight >= MAX_IN_FLIGHT)
+    await new Promise<void>((resolve) => waiting.push(resolve));
+  while (Date.now() < pausedUntil) await sleep(pausedUntil - Date.now());
+  inFlight++;
+  try {
+    return await task();
+  } finally {
+    inFlight--;
+    waiting.shift()?.();
+  }
+}
+
 async function get<T>(
   path: string,
   params: Record<string, string | number> = {},
@@ -73,12 +96,11 @@ async function get<T>(
   const headers: Record<string, string> = { accept: "application/json" };
   if (key) headers["x-cg-pro-api-key"] = key;
 
-  const backoff = (attempt: number) =>
-    new Promise((r) => setTimeout(r, 2_000 * (attempt + 1)));
+  const backoff = (attempt: number) => sleep(2_000 * (attempt + 1));
   for (let attempt = 0; ; attempt++) {
     let res: Response;
     try {
-      res = await fetch(url, { headers, cache: "no-store" });
+      res = await throttled(() => fetch(url, { headers, cache: "no-store" }));
     } catch (error) {
       // A report makes ~120 calls, so one dropped connection shouldn't sink it.
       if (attempt < 3) {
@@ -94,8 +116,17 @@ async function get<T>(
       );
     }
     if (res.ok) return (await res.json()) as T;
-    // The public API allows ~30 calls a minute; back off instead of failing the report.
-    if ((res.status === 429 || res.status >= 500) && attempt < 4) {
+    // A cold cache fires every card's calls at once and can trip the plan's
+    // rate limit; wait out a 429 rather than show an empty card.
+    if (res.status === 429 && attempt < 6) {
+      const asked = Number(res.headers.get("retry-after")) * 1_000;
+      pausedUntil = Math.max(
+        pausedUntil,
+        Date.now() + Math.min(asked > 0 ? asked : 10_000, 30_000),
+      );
+      continue;
+    }
+    if (res.status >= 500 && attempt < 4) {
       await backoff(attempt);
       continue;
     }

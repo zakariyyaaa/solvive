@@ -34,7 +34,7 @@ export type SolDerivatives = {
 };
 
 export async function getSolDerivatives(): Promise<SolDerivatives> {
-  "use cache";
+  "use cache: remote";
   cacheLife("hours");
   const [all, exchanges] = await Promise.all([
     coingecko<Contract[]>("/derivatives"),

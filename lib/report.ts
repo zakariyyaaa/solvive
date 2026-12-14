@@ -159,7 +159,7 @@ async function buildLaunchpad(
 export async function getSurvivalReport(
   source: DataSource = dataSource(),
 ): Promise<SurvivalReport> {
-  "use cache";
+  "use cache: remote";
 
   const now = Date.now();
   const launchpads = await inParallel(

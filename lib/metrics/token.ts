@@ -80,7 +80,7 @@ function excerpt(html: string) {
 }
 
 export async function getToken(id: string): Promise<TokenDetail> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   const c = await coingecko<CoinDetail>(`/coins/${id}`, {
     localization: "false",
@@ -150,7 +150,7 @@ export type TokenPool = {
 };
 
 export async function getTokenPools(address: string): Promise<TokenPool[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   const res = await onchain<{
     data: RawPool[];

@@ -16,7 +16,7 @@ export type DexShare = {
 // Onchain DEX ids mostly match CoinGecko exchange ids, which carry the logo.
 // A DEX CoinGecko doesn't list as an exchange falls back to its initial.
 async function dexLogo(id: string) {
-  "use cache";
+  "use cache: remote";
   cacheLife("days");
   try {
     const { image } = await coingecko<{ image?: string }>(`/exchanges/${id}`);
@@ -33,7 +33,7 @@ export async function getDexDominance(): Promise<{
   poolCount: number;
   total: number;
 }> {
-  "use cache";
+  "use cache: remote";
   cacheLife("hours");
   const { pools, dexNames } = await topSolanaPools(PAGES);
   const byDex = new Map<

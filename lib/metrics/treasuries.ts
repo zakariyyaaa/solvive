@@ -19,7 +19,7 @@ export type SolTreasuries = {
 };
 
 export async function getSolTreasuries(): Promise<SolTreasuries> {
-  "use cache";
+  "use cache: remote";
   cacheLife("hours");
   const res = await coingecko<{
     total_holdings: number;

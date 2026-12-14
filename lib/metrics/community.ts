@@ -49,7 +49,7 @@ export type Trending = {
 };
 
 export async function getTrending(): Promise<Trending> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   const res = await coingecko<{
     coins: TrendingCoin[];
@@ -110,7 +110,7 @@ export type CrowdToken = {
 };
 
 export async function getSolanaCrowd(): Promise<CrowdToken[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("hours");
   const results = await Promise.allSettled(
     SOLANA_TOKENS.map((id) =>

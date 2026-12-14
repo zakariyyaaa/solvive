@@ -57,7 +57,7 @@ async function newTokens() {
 }
 
 export async function weeklyLeaders(): Promise<Leader[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife({ stale: 300, revalidate: 900, expire: 3600 });
 
   const tokens = await newTokens();

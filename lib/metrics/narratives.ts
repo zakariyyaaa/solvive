@@ -35,7 +35,7 @@ export async function getNarratives(): Promise<{
   narratives: Narrative[];
   total: number;
 }> {
-  "use cache";
+  "use cache: remote";
   cacheLife("hours");
   const base = {
     vs_currency: "usd",

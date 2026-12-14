@@ -16,7 +16,7 @@ const MAJORS = [
 export type Major = { id: string; symbol: string; change7d: number };
 
 export async function getMajors(): Promise<Major[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   const rows = await coingecko<
     {
@@ -53,7 +53,7 @@ export type SolBtc = {
 };
 
 export async function getSolBtc(): Promise<SolBtc> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   const { prices } = await coingecko<{ prices: [number, number][] }>(
     "/coins/solana/market_chart",
@@ -98,7 +98,7 @@ export type Breadth = {
 };
 
 export async function getSolanaBreadth(): Promise<Breadth> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   const rows = await coingecko<
     {
@@ -157,7 +157,7 @@ export type TickerPrice = {
 };
 
 export async function getTickerPrices(): Promise<TickerPrice[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   const rows = await coingecko<
     {

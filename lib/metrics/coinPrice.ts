@@ -23,7 +23,7 @@ export type CoinPrice = {
 const DAYS: Record<PriceRange, number> = { "1D": 1, "7D": 7, "1M": 30 };
 
 export async function getCoinPrice(id: string): Promise<CoinPrice> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   const [[m], ...charts] = await Promise.all([
     coingecko<Market[]>("/coins/markets", {

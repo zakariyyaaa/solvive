@@ -47,7 +47,7 @@ export type TrendingPool = {
 };
 
 export async function getTrendingPools(): Promise<TrendingPool[]> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   const res = await onchain<Res>("/networks/solana/trending_pools", {
     include: "dex,base_token",
@@ -104,7 +104,7 @@ export type Launches = {
 const NEW_POOL_PAGES = 3;
 
 export async function getNewLaunches(): Promise<Launches> {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   const pages = await Promise.all(
     Array.from({ length: NEW_POOL_PAGES }, (_, i) =>

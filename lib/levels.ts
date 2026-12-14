@@ -19,7 +19,7 @@ type Store = {
 
 // Vercel's Upstash integration names its variables KV_*; a database made on
 // upstash.com names them UPSTASH_REDIS_REST_*.
-function redisConfig() {
+export function redisConfig() {
   const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
   const token =
     process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;

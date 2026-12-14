@@ -79,7 +79,7 @@ export function isRainbowCoin(id: string | undefined): id is RainbowCoin {
 }
 
 export async function getRainbow(id: RainbowCoin): Promise<Rainbow> {
-  "use cache";
+  "use cache: remote";
   cacheLife("hours");
   const res = await coingecko<{ prices: [number, number][] }>(
     `/coins/${id}/market_chart`,

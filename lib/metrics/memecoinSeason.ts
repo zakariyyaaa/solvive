@@ -72,7 +72,7 @@ function seasonFor(
 }
 
 export async function getMemecoinSeason() {
-  "use cache";
+  "use cache: remote";
   cacheLife("hours");
   const params = {
     vs_currency: "usd",

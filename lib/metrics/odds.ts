@@ -10,6 +10,7 @@ import {
 import { ALIVE_RULE } from "../launchpads";
 import { inParallel } from "../report";
 import { isAlive, num } from "../survival";
+import { snapshot } from "../snapshot";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -27,9 +28,9 @@ const GRAD_SAMPLES = 12;
 const GRAD_SAMPLE_MS = HOUR / 2;
 const BIG_FDV_USD = 100_000;
 const LISTING_DAYS = 14;
-// A cold cohort day is ~120 calls (then kept for the day); four streams stay well
-// under the Analyst plan's 500 a minute.
-const STREAMS = 4;
+// A cold cohort day is ~120 calls (then kept for the day). The megafilter throttles
+// bursts well below the plan's 500 a minute, so two streams at a time.
+const STREAMS = 2;
 
 export type Survivor = {
   symbol: string;
@@ -179,7 +180,7 @@ async function graduatesPerDay(dayStart: number) {
 
 // The cohort day is fixed until midnight UTC, so its counts are kept for the day.
 async function cohortCounts(dayStart: number) {
-  "use cache";
+  "use cache: remote";
   cacheLife("days");
   const [launches, graduates] = await Promise.all([
     launchesPerDay(dayStart),
@@ -413,10 +414,9 @@ async function facesOf(mints: string[]): Promise<Face[]> {
   }
 }
 
-export async function getOdds(): Promise<Odds> {
-  "use cache";
-  cacheLife("hours");
+export const getOdds = () => snapshot("odds", HOUR, buildOdds);
 
+async function buildOdds(): Promise<Odds> {
   const now = Date.now();
   const dayStart = cohortDayStart(now);
   const [listed, cohort, alive] = await Promise.all([
