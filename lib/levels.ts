@@ -1,5 +1,6 @@
 import "server-only";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { levelFor, nextNeed, type Me } from "./levelRules";
 
@@ -75,7 +76,11 @@ function redisStore({ url, token }: { url: string; token: string }): Store {
 }
 
 type Account = { joinedAt: number; visitors: string[]; ips: string[] };
-const FILE = path.join(process.cwd(), ".data", "levels.json");
+// Vercel's deploy folder is read-only, so without Redis a deployment writes to
+// /tmp instead: sign-in keeps working, but levels reset with each instance.
+const FILE = process.env.VERCEL
+  ? path.join(tmpdir(), "solvive-levels.json")
+  : path.join(process.cwd(), ".data", "levels.json");
 
 function fileStore(): Store {
   async function load(): Promise<Record<string, Account>> {
