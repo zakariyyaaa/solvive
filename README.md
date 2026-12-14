@@ -1,4 +1,7 @@
-# Solvive
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/solvive-logo-dark.png">
+  <img src="brand/solvive-logo-light.png" alt="Solvive" width="420">
+</picture>
 
 **Who survives on Solana's long tail: how many launches survive, who profits, and where the money rotates, each number with
 the sentence that explains it.**
