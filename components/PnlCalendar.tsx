@@ -90,7 +90,7 @@ export function PnlCalendar({ owner }: { owner: string }) {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div className="text-ink-muted flex items-center gap-1.5 font-mono text-xs tracking-wider uppercase">
-          PnL calendar · {WINDOW}D
+          PnL calendar, {WINDOW}D
           <InfoTip>
             Realized PnL by UTC day: each sale less the wallet&apos;s average
             buy price for that token, from CoinGecko&apos;s wallet trades and
@@ -129,8 +129,8 @@ export function PnlCalendar({ owner }: { owner: string }) {
               key={day}
               title={
                 d
-                  ? `${label(day)} · ${signedUsd(d.pnlUsd)} · ${d.trades} trades`
-                  : `${label(day)} · no trades`
+                  ? `${label(day)}, ${signedUsd(d.pnlUsd)}, ${d.trades} trades`
+                  : `${label(day)}, no trades`
               }
               className={`border-line flex aspect-square flex-col justify-between border p-1.5 transition-colors sm:aspect-auto sm:h-20 lg:h-24 lg:p-2.5 ${
                 !state
@@ -153,7 +153,7 @@ export function PnlCalendar({ owner }: { owner: string }) {
                         : "text-ink-muted"
                   }`}
                 >
-                  {d.pnlUsd ? signedUsd(d.pnlUsd) : "·"}
+                  {d.pnlUsd ? signedUsd(d.pnlUsd) : ""}
                 </span>
               )}
             </div>
@@ -165,7 +165,7 @@ export function PnlCalendar({ owner }: { owner: string }) {
       {state?.data &&
         (state.data.partial ? (
           <p className="text-ink-muted font-mono text-xs">
-            Latest 1,000 trades · since {first && label(first)}
+            Latest 1,000 trades since {first && label(first)}
           </p>
         ) : (
           first &&

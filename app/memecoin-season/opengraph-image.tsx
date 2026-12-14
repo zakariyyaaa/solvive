@@ -12,8 +12,8 @@ export default async function Image() {
     const { d30 } = await getMemecoinSeason();
     const beat = d30.rows.filter((r) => r.beatsSol).length;
     return {
-      eyebrow: "Memecoin Season · 30D",
-      value: `${d30.index} · ${d30.label}`,
+      eyebrow: "Memecoin Season, 30D",
+      value: `${d30.index}: ${d30.label}`,
       tone: d30.index >= 75 ? "alive" : d30.index <= 25 ? "violet" : "accent",
       insight: `${beat}/${d30.rows.length} top memes beat SOL`,
       visual: <OgSeasonBar index={d30.index} />,

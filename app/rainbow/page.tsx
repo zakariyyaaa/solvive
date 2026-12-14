@@ -19,6 +19,7 @@ import {
   type RainbowCoin,
 } from "@/lib/metrics/rainbow";
 import { shortDate, usd } from "@/lib/format";
+import { Reveal } from "@/components/Reveal";
 
 export const metadata: Metadata = { title: "Rainbow Chart" };
 
@@ -139,7 +140,9 @@ export default function RainbowPage({
 }) {
   return (
     <Suspense fallback={<Pending label="Fitting the trend…" />}>
-      <Rainbow searchParams={searchParams} />
+      <Reveal>
+        <Rainbow searchParams={searchParams} />
+      </Reveal>
     </Suspense>
   );
 }

@@ -2,7 +2,7 @@
 
 ## Copy: as little text as possible
 
-- A card reads at a glance. Labels, subtitles and insights stay at about four words; use `·` instead of a sentence ("Top 50 · 30D", not "Top 50 memes vs SOL, 30d").
+- A card reads at a glance. Labels, subtitles and insights stay at about four words; join the pieces with a comma or a word, never a middle dot `·` ("Top 50, 30D", not "Top 50 memes vs SOL over 30 days").
 - Explanations, methodology and caveats never sit in the card body. They go behind an `InfoTip` (ⓘ) in the card header.
 - Prefer an icon, logo, colour swatch or arrow over a word whenever one carries the meaning (▲/▼ for change, token logos for tokens, swatches for legends).
 - Don't repeat what the value, chart or section title already says.

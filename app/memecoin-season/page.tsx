@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { Pending, Unavailable } from "@/components/PageHeader";
 import { SeasonView } from "@/components/SeasonView";
 import { getMemecoinSeason } from "@/lib/metrics/memecoinSeason";
+import { Reveal } from "@/components/Reveal";
 
 export const metadata: Metadata = { title: "Memecoin Season" };
 
@@ -21,7 +22,9 @@ async function Season() {
 export default function SeasonPage() {
   return (
     <Suspense fallback={<Pending label="Comparing memecoins with SOL…" />}>
-      <Season />
+      <Reveal>
+        <Season />
+      </Reveal>
     </Suspense>
   );
 }

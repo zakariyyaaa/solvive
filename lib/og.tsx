@@ -175,7 +175,7 @@ export async function ogImage({
                 ))}
               </svg>
               <span style={{ color: OG.accent, fontWeight: 700 }}>Solvive</span>
-              <span>· Who survives on Solana</span>
+              <span>Who survives on Solana</span>
             </div>
             <div style={{ display: "flex", gap: 10 }}>
               <span>Source:</span>

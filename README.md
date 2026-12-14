@@ -13,8 +13,8 @@ from 11 December 2026.
 
 | Page                      | The question it answers                                                                                                              |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Overview · The odds       | Of every pump.fun launch, how many graduate, stay alive, reach $100k, and get listed on CoinGecko?                                   |
-| Overview · Wallet Tracker | Which wallets took the most realized profit on this week's busiest new PumpSwap tokens, and what do they hold now?                   |
+| Overview: The odds       | Of every pump.fun launch, how many graduate, stay alive, reach $100k, and get listed on CoinGecko?                                   |
+| Overview: Wallet Tracker | Which wallets took the most realized profit on this week's busiest new PumpSwap tokens, and what do they hold now?                   |
 | Launchpad Survival        | How many tokens from pump.fun, LetsBonk, Bags, Meteora DBC and Raydium LaunchLab still have real liquidity 1 to 7 days after launch? |
 | Memecoin Season           | Are the top 50 Solana memecoins beating SOL, or is SOL beating them?                                                                 |
 | Narrative Rotation        | Which Solana narratives (AI, DePIN, RWA, DeFi, memes, payments) gained market-cap share this week?                                   |

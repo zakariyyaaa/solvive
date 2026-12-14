@@ -79,7 +79,7 @@ export function VolumeBars({
       <div className="mt-auto flex flex-col gap-2">
         <span className="text-ink-muted text-xs tracking-wider uppercase">
           {hover == null
-            ? `24H vol · last ${range}`
+            ? `24H vol, last ${range}`
             : `${time(bars[hover].t)} UTC`}
         </span>
         <div

@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
   title: {
     default: "Solvive: who survives on Solana",
-    template: "%s · Solvive",
+    template: "%s | Solvive",
   },
   description:
     "On-chain and market metrics for Solana's long tail: SOL rainbow, memecoin season, narrative rotation, DEX dominance, funding, treasuries and launchpad survival. Data by CoinGecko.",

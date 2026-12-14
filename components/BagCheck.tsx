@@ -31,7 +31,7 @@ function WalletStats({ wallet }: { wallet: NonNullable<Bag["wallet"]> }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="text-ink-muted flex items-center gap-1.5 font-mono text-xs tracking-wider uppercase">
-        Wallet · all-time
+        Wallet, all-time
         <InfoTip>
           From CoinGecko&apos;s wallet API: value of every Solana token held,
           and PnL across {wallet.tokensTraded} tokens traded.
@@ -214,10 +214,10 @@ export function BagCheck({
                       {t.symbol}
                     </a>
                     <p className="text-ink-muted truncate text-xs">
-                      {t.launchpadName} · {age(t.createdAt, now)} old
-                      {t.graduated ? " · graduated" : ""}
+                      {t.launchpadName}, {age(t.createdAt, now)} old
+                      {t.graduated ? ", graduated" : ""}
                       {nextCohort && nextCohort.sampled
-                        ? ` · ${pct(nextCohort.aliveRate)} of its peers reach day ${nextCohort.days}`
+                        ? `, ${pct(nextCohort.aliveRate)} of its peers reach day ${nextCohort.days}`
                         : ""}
                     </p>
                   </div>

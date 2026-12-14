@@ -51,7 +51,7 @@ export function ExpandableTable({
             />
           )}
           {shut
-            ? `Show all ${total} · Lv ${UNLOCK_LEVEL}`
+            ? `Show all ${total} (Lv ${UNLOCK_LEVEL})`
             : open
               ? "Show fewer"
               : `Show all ${total}`}

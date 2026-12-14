@@ -464,7 +464,7 @@ export function SplitBars({
       <div className="text-ink-muted border-line flex items-center gap-3 border-b pb-2 tracking-wider uppercase">
         <span className="w-24 shrink-0 font-sans">DEX</span>
         <span className="w-14 shrink-0 text-right">Trades</span>
-        <span className="flex-1 text-center">Sells · Buys</span>
+        <span className="flex-1 text-center">Sells vs Buys</span>
         <span className="w-16 shrink-0 text-right">Net</span>
       </div>
       {rows.map((r, i) => {

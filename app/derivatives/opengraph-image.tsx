@@ -14,10 +14,10 @@ export default async function Image() {
     const f = d.weightedFunding;
     const flat = Math.abs(f) < 0.001;
     return {
-      eyebrow: "SOL perps · funding",
+      eyebrow: "SOL perps funding",
       value: `${f >= 0 ? "+" : ""}${f.toFixed(flat ? 6 : 4)}%`,
       tone: flat ? "ink" : f >= 0 ? "alive" : "dead",
-      insight: `${flat ? "Flat" : f >= 0 ? "Longs pay" : "Shorts pay"} · ${usd(d.openInterest)} OI`,
+      insight: `${flat ? "Flat" : f >= 0 ? "Longs pay" : "Shorts pay"}, ${usd(d.openInterest)} OI`,
     };
   });
 }

@@ -19,7 +19,7 @@ export default async function Image() {
       eyebrow: `${RAINBOW_COINS[COIN].symbol} rainbow`,
       value: BANDS[r.band].label,
       tone: "accent",
-      insight: `${usd(r.price)} · ${vsTrend >= 0 ? "+" : ""}${vsTrend.toFixed(0)}% vs trend`,
+      insight: `${usd(r.price)}, ${vsTrend >= 0 ? "+" : ""}${vsTrend.toFixed(0)}% vs trend`,
     };
   });
 }

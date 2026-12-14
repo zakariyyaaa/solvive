@@ -6,6 +6,7 @@ import { Method } from "@/components/Method";
 import { Pending } from "@/components/PageHeader";
 import { getSurvivalReport } from "@/lib/report";
 import { dataSource } from "@/lib/coingecko";
+import { Reveal } from "@/components/Reveal";
 
 export const metadata: Metadata = { title: "Launchpad Survival" };
 
@@ -27,7 +28,9 @@ export default function SurvivalPage() {
     <Suspense
       fallback={<Pending label="Sampling launches from five launchpads…" />}
     >
-      <Report />
+      <Reveal>
+        <Report />
+      </Reveal>
     </Suspense>
   );
 }

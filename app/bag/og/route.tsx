@@ -14,10 +14,10 @@ export async function GET(request: NextRequest) {
     const w = bag.wallet;
     const pnl = w ? w.realizedUsd + w.unrealizedUsd : 0;
     return {
-      eyebrow: "Wallet · all-time",
+      eyebrow: "Wallet, all-time",
       value: w ? `PnL ${signedUsd(pnl)}` : `${alive} alive`,
       tone: !w ? "accent" : pnl > 0 ? "alive" : pnl < 0 ? "dead" : "ink",
-      insight: `${short} · ${w ? `${usd(w.valueUsd)} held · ` : ""}${tokens}`,
+      insight: `${short}, ${w ? `${usd(w.valueUsd)} held, ` : ""}${tokens}`,
     };
   });
 }

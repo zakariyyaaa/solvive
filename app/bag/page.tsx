@@ -6,6 +6,7 @@ import { PageHeader, Pending } from "@/components/PageHeader";
 import { getSurvivalReport } from "@/lib/report";
 import { dataSource } from "@/lib/coingecko";
 import { isSolanaAddress, readBag } from "@/lib/bag";
+import { Reveal } from "@/components/Reveal";
 
 export async function generateMetadata({
   searchParams,
@@ -44,7 +45,9 @@ export default function BagPage({ searchParams }: { searchParams: Search }) {
         Launchpad tokens in a wallet, checked with the survival rule.
       </PageHeader>
       <Suspense fallback={<Pending label="Loading survival odds…" />}>
-        <Bag searchParams={searchParams} />
+        <Reveal>
+          <Bag searchParams={searchParams} />
+        </Reveal>
       </Suspense>
     </>
   );

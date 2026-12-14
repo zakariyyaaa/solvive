@@ -13,6 +13,7 @@ import { getCoinNews } from "@/lib/metrics/news";
 import { compact, shortDate, signedPct, usd } from "@/lib/format";
 import { Trend } from "@/components/Trend";
 import { CoinGeckoLink } from "@/components/Attribution";
+import { Reveal } from "@/components/Reveal";
 
 export const metadata: Metadata = { title: "Token" };
 
@@ -341,11 +342,15 @@ async function Token({ params }: { params: Promise<{ id: string }> }) {
       <div className="grid grid-cols-1 tiles xl:grid-cols-3">
         {t.solanaAddress && (
           <Suspense fallback={<Pending label="Loading Solana pools…" />}>
-            <Pools address={t.solanaAddress} />
+            <Reveal>
+              <Pools address={t.solanaAddress} />
+            </Reveal>
           </Suspense>
         )}
         <Suspense fallback={<Pending label="Loading headlines…" />}>
-          <News id={t.id} name={t.name} />
+          <Reveal>
+            <News id={t.id} name={t.name} />
+          </Reveal>
         </Suspense>
       </div>
       <p className="text-ink-muted text-xs">
@@ -370,7 +375,9 @@ export default function TokenPage({
 }) {
   return (
     <Suspense fallback={<Pending label="Loading token…" />}>
-      <Token params={params} />
+      <Reveal>
+        <Token params={params} />
+      </Reveal>
     </Suspense>
   );
 }

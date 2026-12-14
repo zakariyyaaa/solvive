@@ -9,6 +9,7 @@ import { getNarratives } from "@/lib/metrics/narratives";
 import { signedPct } from "@/lib/format";
 import { Logo } from "@/components/Logo";
 import { Trend } from "@/components/Trend";
+import { Reveal } from "@/components/Reveal";
 
 export const metadata: Metadata = { title: "Narrative Rotation" };
 
@@ -102,7 +103,7 @@ async function Narratives() {
           }))}
         />
         <Card>
-          <CardHeader eyebrow="Leaders" title="Top 3 per narrative · 7D" />
+          <CardHeader eyebrow="Leaders" title="Top 3 per narrative, 7D" />
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-sm sm:min-w-xl lg:min-w-0">
               <thead>
@@ -183,7 +184,9 @@ async function Narratives() {
 export default function NarrativesPage() {
   return (
     <Suspense fallback={<Pending label="Weighing Solana narratives…" />}>
-      <Narratives />
+      <Reveal>
+        <Narratives />
+      </Reveal>
     </Suspense>
   );
 }

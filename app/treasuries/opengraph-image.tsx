@@ -15,7 +15,7 @@ export default async function Image() {
       eyebrow: "SOL treasuries",
       value: `${compact(t.totalHoldings)} SOL`,
       tone: "accent",
-      insight: `${t.companies.length} companies · ${t.supplyShare.toFixed(2)}% of supply`,
+      insight: `${t.companies.length} companies, ${t.supplyShare.toFixed(2)}% of supply`,
       visual: (
         <OgShareBar
           slices={t.companies.slice(0, 5).map((c) => ({

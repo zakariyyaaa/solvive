@@ -84,7 +84,7 @@ export function UnlockDialog({
               {unlocked ? "Unlocked" : "Unlock full lists"}
             </p>
             <p className="text-ink-muted font-mono text-xs tracking-wider uppercase">
-              Lv {UNLOCK_LEVEL} · {need} clicks · free
+              Lv {UNLOCK_LEVEL}, {need} clicks, free
             </p>
           </div>
           <button
@@ -114,7 +114,7 @@ export function UnlockDialog({
               <Step
                 n={1}
                 title={
-                  me ? `Connected · ${short(me.address)}` : "Connect wallet"
+                  me ? `Connected: ${short(me.address)}` : "Connect wallet"
                 }
                 state={me ? "done" : "now"}
               >

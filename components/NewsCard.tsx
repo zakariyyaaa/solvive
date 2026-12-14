@@ -59,7 +59,7 @@ export function NewsCard({
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm">{item.title}</p>
                     <p className="text-ink-muted mt-1 truncate text-xs">
-                      {item.source} · {ago(item.postedAt, now)}
+                      {item.source}, {ago(item.postedAt, now)}
                     </p>
                   </div>
                   <ArrowUpRight

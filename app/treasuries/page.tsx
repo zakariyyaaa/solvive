@@ -11,6 +11,7 @@ import { BarPanel } from "@/components/BarPanel";
 import { getSolTreasuries } from "@/lib/metrics/treasuries";
 import { compact, usd } from "@/lib/format";
 import { CoinGeckoLink } from "@/components/Attribution";
+import { Reveal } from "@/components/Reveal";
 
 export const metadata: Metadata = { title: "SOL Treasuries" };
 
@@ -78,7 +79,9 @@ async function Treasuries() {
 export default function TreasuriesPage() {
   return (
     <Suspense fallback={<Pending label="Loading corporate SOL holdings…" />}>
-      <Treasuries />
+      <Reveal>
+        <Treasuries />
+      </Reveal>
     </Suspense>
   );
 }

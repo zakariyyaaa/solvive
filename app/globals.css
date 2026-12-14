@@ -147,6 +147,25 @@ th {
   margin: -1px 0 0 -1px;
 }
 
+/* Streamed content rises into place instead of popping in over its fallback. */
+@media (prefers-reduced-motion: no-preference) {
+  .anim-enter,
+  .tiles > :not([data-fallback]) {
+    animation: enter 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .tiles > *:hover {
   position: relative;
   z-index: 1;

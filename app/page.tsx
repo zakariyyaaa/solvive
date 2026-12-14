@@ -63,9 +63,9 @@ const Season = () =>
   load("Memecoin Season", "/memecoin-season", getMemecoinSeason, ({ d30 }) => (
     <IndicatorCard
       href="/memecoin-season"
-      subtitle="Top 50 vs SOL · 30D"
+      subtitle="Top 50 vs SOL, 30D"
       title="Memecoin Season Index"
-      value={`${d30.index} · ${d30.label}`}
+      value={`${d30.index}: ${d30.label}`}
       insight={`${d30.rows.filter((r) => r.beatsSol).length}/${d30.rows.length} beat SOL`}
     >
       <SeasonDial index={d30.index} />
@@ -78,10 +78,10 @@ const Narratives = () =>
     return (
       <IndicatorCard
         href="/narratives"
-        subtitle="Mcap share · 7D"
+        subtitle="Mcap share, 7D"
         title="Narrative Rotation"
         value={w.name}
-        insight={`Top gainer · +${((w.share - w.sharePrev) * 100).toFixed(1)}pt`}
+        insight={`Top gainer: +${((w.share - w.sharePrev) * 100).toFixed(1)}pt`}
       >
         <DeltaList
           rows={narratives.map((n, i) => ({
@@ -104,7 +104,7 @@ const Dex = () =>
     ({ dexes, poolCount }) => (
       <IndicatorCard
         href="/dex-dominance"
-        subtitle="Volume share · 24H"
+        subtitle="Volume share, 24H"
         title="DEX Dominance"
         value={`${dexes[0].name} ${(dexes[0].share * 100).toFixed(0)}%`}
         insight={`Top ${poolCount} pools`}
@@ -134,7 +134,7 @@ const Dex = () =>
 const Trending = () =>
   load("Trending Pools", "/", getTrendingPools, (pools) => (
     <IndicatorCard
-      subtitle="Top 5 · 24H"
+      subtitle="Top 5, 24H"
       title="Trending Pools"
       value={usd(pools.slice(0, 5).reduce((s, p) => s + p.volume, 0))}
       insight="Volume, top 5"
@@ -143,7 +143,7 @@ const Trending = () =>
         rows={pools.slice(0, 5).map((p) => ({
           key: p.id,
           label: p.name,
-          sub: `${usd(p.volume)} vol · ${p.dex}`,
+          sub: `${usd(p.volume)} vol on ${p.dex}`,
           image: p.image,
           change: p.change24h,
         }))}
@@ -159,10 +159,10 @@ const BuyPressure = () =>
     const share = buys / (total || 1);
     return (
       <IndicatorCard
-        subtitle="Trending pools · 24H"
+        subtitle="Trending pools, 24H"
         title="Buy Pressure"
         value={`${(share * 100).toFixed(0)}% buys`}
-        insight={`${share >= 0.5 ? "Buyers lead" : "Sellers lead"} · ${(total / 1000).toFixed(1)}K trades`}
+        insight={`${share >= 0.5 ? "Buyers lead" : "Sellers lead"}, ${(total / 1000).toFixed(1)}K trades`}
       >
         <SplitBars
           rows={rows.map((r) => ({
@@ -180,7 +180,7 @@ const Launches = () =>
   load("New Launches", "/survival", getNewLaunches, (l) => (
     <IndicatorCard
       href="/survival"
-      subtitle="New pools · by venue"
+      subtitle="New pools by venue"
       title="New Launches"
       value={`${l.perMinute.toFixed(1)} / min`}
       insight={`Last ${Math.round(l.minutes)} min`}
@@ -212,7 +212,7 @@ const Majors = () =>
     const rank = majors.indexOf(sol) + 1;
     return (
       <IndicatorCard
-        subtitle="Return · 7D"
+        subtitle="Return, 7D"
         title="SOL vs Majors"
         value={`SOL ${signedPct(sol.change7d)}`}
         insight={`#${rank} of ${majors.length}`}
@@ -236,7 +236,7 @@ const SolBtc = () =>
   load("SOL / BTC", "/rainbow", getSolBtc, (r) => (
     <IndicatorCard
       href="/rainbow"
-      subtitle="SOL in BTC · 30D"
+      subtitle="SOL in BTC, 30D"
       title="SOL / BTC"
       value={`${(r.last * 1000).toFixed(3)} mBTC`}
       insight={`${signedPct(r.change30d)} vs BTC`}
@@ -280,10 +280,10 @@ const Breadth = () =>
     const hot = b.tokens.filter((t) => t.turnover >= 0.1).length;
     return (
       <IndicatorCard
-        subtitle="Top 100 · vol / mcap · 24H"
+        subtitle="Top 100, vol / mcap, 24H"
         title="Trading Heat"
         value={`${hot} hot`}
-        insight={`Hottest ${hottest.symbol} · ${(hottest.turnover * 100).toFixed(0)}%`}
+        insight={`Hottest: ${hottest.symbol} at ${(hottest.turnover * 100).toFixed(0)}%`}
       >
         <HexMap
           label="Top 100 Solana tokens by market cap, brighter means more volume for their size"

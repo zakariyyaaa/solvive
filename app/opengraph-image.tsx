@@ -13,7 +13,7 @@ export default async function Image() {
   return ogFor(async () => {
     const odds = await getOdds();
     return {
-      eyebrow: "Launch to listing · pump.fun",
+      eyebrow: "Launch to listing on pump.fun",
       value: twoSig.format(odds.oneIn),
       tone: "accent",
       insight: "launches per CoinGecko listing",

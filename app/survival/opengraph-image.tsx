@@ -24,10 +24,10 @@ export default async function Image() {
     )[0];
     if (!sampled) throw new Error("no cohort");
     return {
-      eyebrow: `Launchpad survival · day ${DAY}`,
+      eyebrow: `Launchpad survival, day ${DAY}`,
       value: `${pct(alive / sampled)} alive`,
       tone: "accent",
-      insight: `${sampled} launches · best ${best.name} ${pct(best.c!.aliveRate)}`,
+      insight: `${sampled} launches, best ${best.name} ${pct(best.c!.aliveRate)}`,
     };
   });
 }

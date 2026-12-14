@@ -11,7 +11,7 @@ export default async function Image() {
   return ogFor(async () => {
     const { dexes, poolCount } = await getDexDominance();
     return {
-      eyebrow: "DEX dominance · 24H",
+      eyebrow: "DEX dominance, 24H",
       value: `${dexes[0].name} ${(dexes[0].share * 100).toFixed(0)}%`,
       tone: "accent",
       insight: `of volume in the top ${poolCount} Solana pools`,

@@ -12,6 +12,7 @@ import {
 } from "@/lib/metrics/community";
 import { compact, signedPct, usd } from "@/lib/format";
 import { CoinGeckoLink } from "@/components/Attribution";
+import { Reveal } from "@/components/Reveal";
 
 export const metadata: Metadata = { title: "Community" };
 
@@ -140,8 +141,8 @@ function TrendingCategories({
               {usd(c.marketCap)}
             </p>
             <p className="text-ink-muted font-mono text-xs">
-              24h <Change value={c.change24h} /> · 1h{" "}
-              <Change value={c.change1h} /> · {c.coins} coins
+              24h <Change value={c.change24h} />, 1h{" "}
+              <Change value={c.change1h} />, {c.coins} coins
             </p>
           </div>
         ))}
@@ -219,7 +220,9 @@ export default function CommunityPage() {
     <Suspense
       fallback={<Pending label="Loading what the crowd is watching…" />}
     >
-      <Community />
+      <Reveal>
+        <Community />
+      </Reveal>
     </Suspense>
   );
 }

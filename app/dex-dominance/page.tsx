@@ -13,6 +13,7 @@ import { getDexDominance } from "@/lib/metrics/dex";
 import { compact, usd } from "@/lib/format";
 import { Logo } from "@/components/Logo";
 import { CoinGeckoLink } from "@/components/Attribution";
+import { Reveal } from "@/components/Reveal";
 
 export const metadata: Metadata = { title: "DEX Dominance" };
 
@@ -138,7 +139,9 @@ async function Dex() {
 export default function DexPage() {
   return (
     <Suspense fallback={<Pending label="Adding up DEX volume…" />}>
-      <Dex />
+      <Reveal>
+        <Dex />
+      </Reveal>
     </Suspense>
   );
 }

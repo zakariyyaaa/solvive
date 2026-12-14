@@ -72,7 +72,7 @@ export function IndicatorCard({
                 className="text-ink-muted group-hover:text-accent shrink-0 transition-colors"
               />
             ) : (
-              <ShareButton text={`${title} · Solana's long tail on Solvive`} />
+              <ShareButton text={`${title} on Solvive`} />
             )
           }
         />
@@ -89,12 +89,7 @@ export function IndicatorCard({
       </div>
     </>
   );
-  const share = (
-    <ShareButton
-      text={`${title} · Solana's long tail on Solvive`}
-      path={href}
-    />
-  );
+  const share = <ShareButton text={`${title} on Solvive`} path={href} />;
   // A button can't sit inside a link, so on linked cards the share button is a
   // sibling laid over the header, left of the arrow.
   return href ? (
@@ -111,7 +106,10 @@ export function IndicatorCard({
 
 export function CardFallback({ title }: { title: string }) {
   return (
-    <div className="bg-surface border-line flex min-h-64 flex-col border p-1.5">
+    <div
+      data-fallback
+      className="bg-surface border-line flex min-h-64 flex-col border p-1.5"
+    >
       <div className="px-3.5 pt-3 pb-3">
         <CardTitle title={title} />
       </div>

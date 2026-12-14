@@ -12,6 +12,7 @@ import { getSolDerivatives, type Perp } from "@/lib/metrics/derivatives";
 import { Logo } from "@/components/Logo";
 import { usd } from "@/lib/format";
 import { CoinGeckoLink } from "@/components/Attribution";
+import { Reveal } from "@/components/Reveal";
 
 export const metadata: Metadata = { title: "Funding & OI" };
 
@@ -118,7 +119,9 @@ async function Derivatives() {
 export default function DerivativesPage() {
   return (
     <Suspense fallback={<Pending label="Reading SOL perpetuals…" />}>
-      <Derivatives />
+      <Reveal>
+        <Derivatives />
+      </Reveal>
     </Suspense>
   );
 }

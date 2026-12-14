@@ -28,6 +28,7 @@ import { TopWallets } from "./TopWallets";
 import { Trend } from "./Trend";
 import { CardTitle } from "./IndicatorCard";
 import { shortDate, usd } from "@/lib/format";
+import { Reveal } from "@/components/Reveal";
 
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const twoSig = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 2 });
@@ -88,7 +89,7 @@ function Panel({
           icon={icon}
           action={
             <span className="flex items-center gap-3">
-              <ShareButton text={`${title} · Solana's long tail on Solvive`} />
+              <ShareButton text={`${title} on Solvive`} />
               {info && <InfoTip>{info}</InfoTip>}
             </span>
           }
@@ -190,7 +191,7 @@ function BestGraduates({ odds }: { odds: Odds }) {
     <Panel
       title={`Best of ${cohortDay(odds)}'s graduates`}
       icon={Trophy}
-      sub="Alive 4D+ · by FDV"
+      sub="Alive 4D+ by FDV"
     >
       {top.length ? (
         <ExpandableTable
@@ -226,7 +227,7 @@ function MadeIt({ odds }: { odds: Odds }) {
   return (
     <div className="flex flex-col gap-2">
       <span className="text-ink-muted text-xs tracking-wider uppercase">
-        Listed · {odds.listingDays}D
+        Listed, {odds.listingDays}D
       </span>
       <ul className="flex flex-wrap gap-1.5">
         {odds.listings.slice(0, FACES).map((l) => (
@@ -263,7 +264,7 @@ function AfterListingStats({ odds }: { odds: Odds }) {
     <div className="flex flex-col gap-2">
       <span className="text-ink-muted flex items-center gap-1.5 text-xs tracking-wider uppercase">
         <BadgeCheck size={12} className="text-accent" aria-hidden />
-        After listing · median
+        After listing, median
       </span>
       <div className="grid grid-cols-2 gap-2">
         <Stat label="Mcap">
@@ -330,7 +331,7 @@ function Volume({ venue }: { venue: Venue | null }) {
     <Panel
       title="PumpSwap volume"
       icon={BarChart3}
-      sub="Graduates · 24H"
+      sub="Graduates, 24H"
       info={
         <>
           Each bar is PumpSwap&rsquo;s rolling 24h volume at that moment, from
@@ -400,7 +401,7 @@ function Funnel({ odds }: { odds: Odds }) {
     <Panel
       title="The journey"
       icon={Route}
-      sub={`Cohort ${cohortDay(odds)} · 4D+`}
+      sub={`Cohort ${cohortDay(odds)}, 4D+`}
       info={
         <>
           Alive: {usd(odds.rule.minLiquidityUsd)}+ liquidity and{" "}
@@ -476,7 +477,7 @@ export function OddsSection({ odds }: { odds: Odds }) {
         <Panel
           title="Wallet Tracker"
           icon={Radar}
-          sub="Top realized PnL · 7D"
+          sub="Top realized PnL, 7D"
           info="Wallets with the most realized profit (sold, not paper gains) on the 10 busiest PumpSwap tokens born this week, from CoinGecko's top-traders and wallet APIs. Holds are each wallet's largest balances now."
         >
           <Suspense
@@ -486,7 +487,9 @@ export function OddsSection({ odds }: { odds: Odds }) {
               </p>
             }
           >
-            <TopWallets />
+            <Reveal>
+              <TopWallets />
+            </Reveal>
           </Suspense>
         </Panel>
       </div>

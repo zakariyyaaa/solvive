@@ -13,7 +13,7 @@ export default async function Image() {
     const top = narratives[0];
     const total = narratives.reduce((s, n) => s + n.share, 0);
     return {
-      eyebrow: "Narrative rotation · 7D",
+      eyebrow: "Narrative rotation, 7D",
       value: top.name,
       tone: "accent",
       insight: `+${((top.share - top.sharePrev) * 100).toFixed(1)}pt of Solana mcap`,

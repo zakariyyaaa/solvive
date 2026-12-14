@@ -65,7 +65,7 @@ export function Footer() {
         <span className="flex items-center gap-2">
           <BrandMark className="text-accent h-3.5" />
           <span className="text-ink font-semibold">Solvive</span>
-          <span>· Who survives on Solana.</span>
+          <span>Who survives on Solana.</span>
         </span>
         <span className="flex items-center gap-4">
           <a
