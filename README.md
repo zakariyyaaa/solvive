@@ -3,6 +3,8 @@
   <img src="brand/solvive-logo-light.png" alt="Solvive" width="420">
 </picture>
 
+**Live: [solvive.fun](https://solvive.fun)**
+
 **Who survives on Solana's long tail: how many launches survive, who profits, and where the money rotates, each number with
 the sentence that explains it.**
 
