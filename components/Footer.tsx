@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { BRAND_ICON as Brand, NAV } from "@/lib/nav";
+import { NAV } from "@/lib/nav";
+import { BrandMark } from "./BrandMark";
 import { COINGECKO_URL } from "@/components/Attribution";
 
 const COLUMNS = [
@@ -62,7 +63,7 @@ export function Footer() {
       </div>
       <div className="text-ink-muted flex flex-wrap items-center justify-between gap-3 px-3.5 pt-3 pb-1.5 text-xs">
         <span className="flex items-center gap-2">
-          <Brand size={14} className="text-accent" />
+          <BrandMark className="text-accent h-3.5" />
           <span className="text-ink font-semibold">Solvive</span>
           <span>· Who survives on Solana.</span>
         </span>

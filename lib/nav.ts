@@ -1,7 +1,6 @@
 import {
   BookOpen,
   ChartSpline,
-  Coins,
   Flame,
   Landmark,
   LayoutGrid,
@@ -83,8 +82,6 @@ export const MENU: {
   { label: "Community", href: "/community" },
   { label: "Method", href: "/method" },
 ];
-
-export const BRAND_ICON = Coins;
 
 const MENU_HREFS = new Set(
   MENU.flatMap((m) => m.items?.map((i) => i.href) ?? [m.href]),

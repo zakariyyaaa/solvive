@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
+import { MARK_CELLS } from "@/components/BrandMark";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
@@ -162,6 +163,17 @@ export async function ogImage({
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <svg
+                width={18}
+                height={24}
+                viewBox="0 0 6 8"
+                fill={OG.accent}
+                shapeRendering="crispEdges"
+              >
+                {MARK_CELLS.map(([x, y]) => (
+                  <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" />
+                ))}
+              </svg>
               <span style={{ color: OG.accent, fontWeight: 700 }}>Solvive</span>
               <span>· Who survives on Solana</span>
             </div>

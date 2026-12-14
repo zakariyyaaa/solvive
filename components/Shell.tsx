@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Search } from "lucide-react";
-import { BRAND_ICON as Brand } from "@/lib/nav";
+import { BrandMark } from "./BrandMark";
 import { MobileNav, TopNav } from "./NavLinks";
 import { LiveTicker } from "./LiveTicker";
 import { Footer } from "./Footer";
@@ -14,9 +14,7 @@ function TopBar() {
   return (
     <header className="border-line bg-page flex h-16 shrink-0 items-center gap-6 border-b px-5">
       <Link href="/" className="flex shrink-0 items-center gap-2.5">
-        <span className="bg-sol text-ink-inverse flex size-8 items-center justify-center rounded-lg">
-          <Brand size={16} />
-        </span>
+        <BrandMark className="text-accent h-7" />
         <span className="text-lg font-semibold tracking-tight">Solvive</span>
       </Link>
       <TopNav />
