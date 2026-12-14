@@ -3,14 +3,23 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import { Card, CardHeader } from "@/components/Card";
 import { PageHeader, Pending, Unavailable } from "@/components/PageHeader";
-import { BarList } from "@/components/charts/BarList";
+import { BarPanel } from "@/components/BarPanel";
 import { ShareBar } from "@/components/charts/ShareBar";
 import { getNarratives } from "@/lib/metrics/narratives";
-import { signedPct, usd } from "@/lib/format";
+import { signedPct } from "@/lib/format";
+import { Logo } from "@/components/Logo";
+import { Trend } from "@/components/Trend";
 
 export const metadata: Metadata = { title: "Narrative Rotation" };
 
-const COLOURS = ["series-1", "series-2", "series-3", "series-4", "series-5", "series-6"];
+const COLOURS = [
+  "series-1",
+  "series-2",
+  "series-3",
+  "series-4",
+  "series-5",
+  "series-6",
+];
 
 async function Narratives() {
   await connection();
@@ -20,11 +29,14 @@ async function Narratives() {
   } catch (e) {
     return <Unavailable error={e} />;
   }
-  const { narratives, total } = data;
-  const colourOf = new Map(narratives.map((n, i) => [n.id, COLOURS[i % COLOURS.length]]));
+  const { narratives } = data;
+  const colourOf = new Map(
+    narratives.map((n, i) => [n.id, COLOURS[i % COLOURS.length]]),
+  );
   const winner = narratives[0];
   const loser = narratives.at(-1)!;
-  const pt = (n: { share: number; sharePrev: number }) => (n.share - n.sharePrev) * 100;
+  const pt = (n: { share: number; sharePrev: number }) =>
+    (n.share - n.sharePrev) * 100;
 
   return (
     <>
@@ -32,72 +44,136 @@ async function Narratives() {
         eyebrow="Market"
         title={
           <>
-            <span className="text-accent">{winner.name}</span> took the most share of Solana&apos;s narratives this week.
+            <span className="text-accent">{winner.name}</span> led this week.
           </>
         }
       >
-        {winner.name} moved {pt(winner) >= 0 ? "+" : ""}
-        {pt(winner).toFixed(1)} points to {(winner.share * 100).toFixed(1)}% of {usd(total)} tracked; {loser.name} gave up the
-        most ({pt(loser).toFixed(1)} points).
+        {winner.name} {pt(winner) >= 0 ? "+" : ""}
+        {pt(winner).toFixed(1)}pt to {(winner.share * 100).toFixed(1)}%.{" "}
+        {loser.name} {pt(loser).toFixed(1)}pt.
       </PageHeader>
 
       <Card>
-        <CardHeader eyebrow="Share of tracked market cap" title="This week against last week" />
+        <CardHeader
+          eyebrow="Share of tracked market cap"
+          title="This week vs last"
+        />
         <div className="mt-4 flex flex-col gap-5">
           <div>
             <p className="text-ink-muted mb-2 text-xs">Now</p>
-            <ShareBar parts={narratives.map((n) => ({ key: n.id, share: n.share, colour: colourOf.get(n.id)!, label: n.name }))} />
+            <ShareBar
+              parts={narratives.map((n) => ({
+                key: n.id,
+                share: n.share,
+                colour: colourOf.get(n.id)!,
+                label: n.name,
+              }))}
+            />
           </div>
           <div>
             <p className="text-ink-muted mb-2 text-xs">7 days ago</p>
-            <ShareBar parts={narratives.map((n) => ({ key: n.id, share: n.sharePrev, colour: colourOf.get(n.id)!, label: n.name }))} />
+            <ShareBar
+              parts={narratives.map((n) => ({
+                key: n.id,
+                share: n.sharePrev,
+                colour: colourOf.get(n.id)!,
+                label: n.name,
+              }))}
+            />
           </div>
         </div>
       </Card>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 tiles lg:grid-cols-2">
+        <BarPanel
+          eyebrow="Rotation"
+          title="Share change, pt"
+          labelHeader="Narrative"
+          valueHeader="Change"
+          extraHeaders={["Share"]}
+          diverging
+          rows={narratives.map((n) => ({
+            key: n.id,
+            label: n.name,
+            value: pt(n),
+            display: signedPct(pt(n)).replace("%", "pt"),
+            colour: pt(n) >= 0 ? "alive" : "dead",
+            cells: [`${(n.share * 100).toFixed(1)}%`],
+          }))}
+        />
         <Card>
-          <CardHeader eyebrow="Rotation" title="Change in share, percentage points" />
-          <div className="mt-4">
-            <BarList
-              diverging
-              bars={narratives.map((n) => ({
-                key: n.id,
-                label: n.name,
-                value: pt(n),
-                display: `${pt(n) >= 0 ? "+" : ""}${pt(n).toFixed(1)}pt`,
-                colour: pt(n) >= 0 ? "alive" : "dead",
-              }))}
-            />
-          </div>
-        </Card>
-        <Card>
-          <CardHeader eyebrow="Leaders" title="Best 7-day performers in each narrative" />
-          <ul className="mt-4 flex flex-col gap-3 text-sm">
-            {narratives.map((n) => (
-              <li key={n.id} className="flex flex-wrap items-center gap-2">
-                <span className="w-24 shrink-0 font-medium">{n.name}</span>
-                <span className="text-ink-muted w-24 shrink-0 text-xs">{signedPct(n.change7d)} · {n.coins} coins</span>
-                {n.leaders.map((l) => (
-                  <span key={l.symbol} className="bg-surface-sunken flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- CoinGecko image host */}
-                    <img src={l.image} alt="" className="size-4 rounded-full" />
-                    {l.symbol}
-                    <span className={l.change7d >= 0 ? "text-alive" : "text-dead"}>{signedPct(l.change7d, 0)}</span>
-                  </span>
+          <CardHeader eyebrow="Leaders" title="Top 3 per narrative · 7D" />
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-sm sm:min-w-xl lg:min-w-0">
+              <thead>
+                <tr className="text-ink-muted border-line border-b text-left text-xs tracking-wider uppercase">
+                  <th className="py-2 pr-3 font-medium">Narrative</th>
+                  <th className="px-3 py-2 text-right font-medium">7D</th>
+                  {[1, 2, 3].map((r) => (
+                    <th
+                      key={r}
+                      className={`px-3 py-2 font-medium ${r > 1 ? "hidden sm:table-cell" : ""} ${r > 2 ? "lg:hidden xl:table-cell" : ""}`}
+                    >
+                      #{r}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {narratives.map((n) => (
+                  <tr key={n.id} className="border-line border-b last:border-0">
+                    <td className="py-3 pr-3">
+                      <span className="block font-medium">{n.name}</span>
+                      <span className="text-ink-muted font-mono text-xs">
+                        {n.coins} coins
+                      </span>
+                    </td>
+                    <td className="px-3 py-3 text-right font-mono">
+                      <Trend up={n.change7d >= 0}>
+                        {Math.abs(n.change7d).toFixed(1)}%
+                      </Trend>
+                    </td>
+                    {[0, 1, 2].map((k) => {
+                      const l = n.leaders[k];
+                      return (
+                        <td
+                          key={k}
+                          className={`px-3 py-3 ${k > 0 ? "hidden sm:table-cell" : ""} ${k > 1 ? "lg:hidden xl:table-cell" : ""}`}
+                        >
+                          {l && (
+                            <span className="flex items-center gap-2 font-mono text-xs">
+                              <Logo
+                                src={l.image}
+                                label={l.symbol}
+                                className="size-5"
+                              />
+                              <span className="text-ink truncate">
+                                {l.symbol}
+                              </span>
+                              <span
+                                className={`ml-auto ${l.change7d >= 0 ? "text-alive" : "text-dead"}`}
+                              >
+                                {signedPct(l.change7d, 0)}
+                              </span>
+                            </span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
                 ))}
-              </li>
-            ))}
-          </ul>
+              </tbody>
+            </table>
+          </div>
         </Card>
       </div>
 
       <Card>
-        <CardHeader eyebrow="Method" title="What counts as a Solana narrative" />
+        <CardHeader eyebrow="Method" title="What counts" />
         <p className="text-ink-secondary mt-2 text-sm">
-          The top 250 coins of each CoinGecko category (<code>/coins/markets?category=…</code>), kept only if CoinGecko also lists
-          them in its Solana Ecosystem category; Solana Meme is used as is. Last week&apos;s market cap is today&apos;s divided by
-          each coin&apos;s 7-day price change, so supply changes are ignored. SOL itself and stablecoins are left out.
+          Top 250 coins per CoinGecko category that are also in Solana
+          Ecosystem. Last week&apos;s cap is today&apos;s over the 7d change.
+          SOL and stablecoins are excluded.
         </p>
       </Card>
     </>

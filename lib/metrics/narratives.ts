@@ -31,14 +31,27 @@ export type Narrative = {
   leaders: { symbol: string; name: string; image: string; change7d: number }[];
 };
 
-export async function getNarratives(): Promise<{ narratives: Narrative[]; total: number }> {
+export async function getNarratives(): Promise<{
+  narratives: Narrative[];
+  total: number;
+}> {
   "use cache";
   cacheLife("hours");
-  const base = { vs_currency: "usd", order: "market_cap_desc", per_page: 250, price_change_percentage: "7d" };
+  const base = {
+    vs_currency: "usd",
+    order: "market_cap_desc",
+    per_page: 250,
+    price_change_percentage: "7d",
+  };
   const [ecosystem, stablecoins, ...lists] = await Promise.all([
-    coingecko<Market[]>("/coins/markets", { ...base, category: "solana-ecosystem" }),
+    coingecko<Market[]>("/coins/markets", {
+      ...base,
+      category: "solana-ecosystem",
+    }),
     coingecko<Market[]>("/coins/markets", { ...base, category: "stablecoins" }),
-    ...NARRATIVES.map((n) => coingecko<Market[]>("/coins/markets", { ...base, category: n.id })),
+    ...NARRATIVES.map((n) =>
+      coingecko<Market[]>("/coins/markets", { ...base, category: n.id }),
+    ),
   ]);
   const onSolana = new Set(ecosystem.map((m) => m.id));
   // Stablecoins sit in Payments and RWA but hold a peg; they are not a narrative.
@@ -47,18 +60,34 @@ export async function getNarratives(): Promise<{ narratives: Narrative[]; total:
   const raw = NARRATIVES.map((n, i) => {
     // Cross-chain categories are narrowed to coins CoinGecko also tags as Solana ecosystem.
     const coins = lists[i].filter(
-      (m) => (n.id === "solana-meme-coins" || onSolana.has(m.id)) && m.id !== "solana" && !stable.has(m.id) && (m.market_cap ?? 0) > 0,
+      (m) =>
+        (n.id === "solana-meme-coins" || onSolana.has(m.id)) &&
+        m.id !== "solana" &&
+        !stable.has(m.id) &&
+        (m.market_cap ?? 0) > 0,
     );
     const now = coins.reduce((s, m) => s + (m.market_cap ?? 0), 0);
     const prev = coins.reduce(
-      (s, m) => s + (m.market_cap ?? 0) / (1 + (m.price_change_percentage_7d_in_currency ?? 0) / 100),
+      (s, m) =>
+        s +
+        (m.market_cap ?? 0) /
+          (1 + (m.price_change_percentage_7d_in_currency ?? 0) / 100),
       0,
     );
     const leaders = [...coins]
       .filter((m) => m.price_change_percentage_7d_in_currency !== null)
-      .sort((a, b) => b.price_change_percentage_7d_in_currency! - a.price_change_percentage_7d_in_currency!)
+      .sort(
+        (a, b) =>
+          b.price_change_percentage_7d_in_currency! -
+          a.price_change_percentage_7d_in_currency!,
+      )
       .slice(0, 3)
-      .map((m) => ({ symbol: m.symbol.toUpperCase(), name: m.name, image: m.image, change7d: m.price_change_percentage_7d_in_currency! }));
+      .map((m) => ({
+        symbol: m.symbol.toUpperCase(),
+        name: m.name,
+        image: m.image,
+        change7d: m.price_change_percentage_7d_in_currency!,
+      }));
     return { ...n, now, prev, coins: coins.length, leaders };
   });
 

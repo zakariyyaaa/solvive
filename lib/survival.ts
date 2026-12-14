@@ -24,16 +24,24 @@ export type CohortStat = {
 };
 
 export function isAlive(s: Pick<Sample, "liquidityUsd" | "volume24hUsd">) {
-  return s.liquidityUsd >= ALIVE_RULE.minLiquidityUsd && s.volume24hUsd >= ALIVE_RULE.minVolume24hUsd;
+  return (
+    s.liquidityUsd >= ALIVE_RULE.minLiquidityUsd &&
+    s.volume24hUsd >= ALIVE_RULE.minVolume24hUsd
+  );
 }
 
 // Wilson score interval: honest error bars for a rate measured on a small sample.
-export function wilson(successes: number, n: number, z = 1.96): [number, number] {
+export function wilson(
+  successes: number,
+  n: number,
+  z = 1.96,
+): [number, number] {
   if (n === 0) return [0, 0];
   const p = successes / n;
   const denom = 1 + (z * z) / n;
   const centre = (p + (z * z) / (2 * n)) / denom;
-  const half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / denom;
+  const half =
+    (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / denom;
   return [Math.max(0, centre - half), Math.min(1, centre + half)];
 }
 
@@ -48,7 +56,9 @@ export function summarise(days: number, samples: Sample[]): CohortStat {
     interval: wilson(alive.length, samples.length),
     graduated: known.filter((s) => s.graduated).length,
     graduatedKnown: known.length,
-    survivors: [...alive].sort((a, b) => b.liquidityUsd - a.liquidityUsd).slice(0, 3),
+    survivors: [...alive]
+      .sort((a, b) => b.liquidityUsd - a.liquidityUsd)
+      .slice(0, 3),
   };
 }
 

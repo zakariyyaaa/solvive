@@ -32,7 +32,10 @@ export async function getSolTreasuries(): Promise<SolTreasuries> {
     totalValue: res.total_value_usd,
     supplyShare: res.market_cap_dominance,
     companies: res.companies
-      .map((c) => ({ ...c, share: res.total_holdings ? c.total_holdings / res.total_holdings : 0 }))
+      .map((c) => ({
+        ...c,
+        share: res.total_holdings ? c.total_holdings / res.total_holdings : 0,
+      }))
       .sort((a, b) => b.total_holdings - a.total_holdings),
   };
 }

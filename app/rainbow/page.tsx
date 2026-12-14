@@ -2,18 +2,58 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { Card, CardHeader } from "@/components/Card";
-import { PageHeader, Pending, Stat, Unavailable } from "@/components/PageHeader";
+import {
+  PageHeader,
+  Pending,
+  Stat,
+  Unavailable,
+} from "@/components/PageHeader";
 import { RainbowChart } from "@/components/charts/RainbowChart";
-import { BANDS, BAND_EDGES, getSolRainbow } from "@/lib/metrics/rainbow";
+import Link from "next/link";
+import {
+  BANDS,
+  BAND_EDGES,
+  getRainbow,
+  isRainbowCoin,
+  RAINBOW_COINS,
+  type RainbowCoin,
+} from "@/lib/metrics/rainbow";
 import { shortDate, usd } from "@/lib/format";
 
-export const metadata: Metadata = { title: "SOL Rainbow" };
+export const metadata: Metadata = { title: "Rainbow Chart" };
 
-async function Rainbow() {
+type Search = Promise<{ coin?: string }>;
+
+function CoinPicker({ active }: { active: RainbowCoin }) {
+  return (
+    <nav aria-label="Coin" className="flex gap-1">
+      {(Object.keys(RAINBOW_COINS) as RainbowCoin[]).map((id) => (
+        <Link
+          key={id}
+          href={id === "bitcoin" ? "/rainbow" : `/rainbow?coin=${id}`}
+          scroll={false}
+          aria-current={id === active ? "page" : undefined}
+          className={`border px-3 py-1 font-mono text-xs transition-colors ${
+            id === active
+              ? "bg-surface-pill border-line-strong text-accent"
+              : "border-line text-ink-muted hover:text-ink"
+          }`}
+        >
+          {RAINBOW_COINS[id].symbol}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+async function Rainbow({ searchParams }: { searchParams: Search }) {
   await connection();
+  const { coin } = await searchParams;
+  const id: RainbowCoin = isRainbowCoin(coin) ? coin : "bitcoin";
+  const { symbol } = RAINBOW_COINS[id];
   let r;
   try {
-    r = await getSolRainbow();
+    r = await getRainbow(id);
   } catch (e) {
     return <Unavailable error={e} />;
   }
@@ -25,32 +65,53 @@ async function Rainbow() {
         eyebrow="Valuation"
         title={
           <>
-            SOL is in the <span style={{ color: `var(--color-${band.colour})` }}>{band.label}</span> band.
+            {symbol} is in the <span className="text-accent">{band.label}</span>{" "}
+            band.
           </>
         }
       >
-        At {usd(r.price)}, SOL trades {Math.abs(vsTrend).toFixed(0)}% {vsTrend < 0 ? "below" : "above"} its long-run log trend
-        of {usd(r.trend)} ({r.z > 0 ? "+" : ""}
+        {usd(r.price)}, {Math.abs(vsTrend).toFixed(0)}%{" "}
+        {vsTrend < 0 ? "below" : "above"} trend ({r.z > 0 ? "+" : ""}
         {r.z.toFixed(2)}σ).
-        {r.lastSeenBelow && ` The last time it sat this far below trend, outside the past month, was ${shortDate(r.lastSeenBelow)}.`}
+        {r.lastSeenBelow && ` Last this low: ${shortDate(r.lastSeenBelow)}.`}
       </PageHeader>
 
-      <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
-        <Stat label="SOL price" value={usd(r.price)} />
-        <Stat label="Trend value" value={usd(r.trend)} note="log-price on log-time fit" />
-        <Stat label="Distance from trend" value={`${r.z > 0 ? "+" : ""}${r.z.toFixed(2)}σ`} note={`σ = ${r.sigma.toFixed(2)} in log price`} />
-        <Stat label="Band" value={band.label} note={`${r.band + 1} of ${BANDS.length}`} />
+      <div className="grid grid-cols-2 tiles lg:grid-cols-4">
+        <Stat label={`${symbol} price`} value={usd(r.price)} />
+        <Stat
+          label="Trend value"
+          value={usd(r.trend)}
+          note="log-price on log-time fit"
+        />
+        <Stat
+          label="Distance from trend"
+          value={`${r.z > 0 ? "+" : ""}${r.z.toFixed(2)}σ`}
+          note={`σ = ${r.sigma.toFixed(2)} in log price`}
+        />
+        <Stat
+          label="Band"
+          value={band.label}
+          note={`${r.band + 1} of ${BANDS.length}`}
+        />
       </div>
 
       <Card>
-        <CardHeader eyebrow="SOL Rainbow" title="SOL price against its log-trend bands" />
+        <CardHeader eyebrow={`${symbol} Rainbow`} title="Price vs trend bands">
+          <CoinPicker active={id} />
+        </CardHeader>
         <div className="mt-4">
-          <RainbowChart rainbow={r} />
+          <RainbowChart key={id} rainbow={r} label={symbol} />
         </div>
         <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
           {BANDS.map((b, i) => (
-            <li key={b.label} className={`flex items-center gap-2 ${i === r.band ? "text-ink font-semibold" : "text-ink-secondary"}`}>
-              <span className="size-2.5 rounded-full" style={{ background: `var(--color-${b.colour})` }} />
+            <li
+              key={b.label}
+              className={`flex items-center gap-2 ${i === r.band ? "text-ink font-semibold" : "text-ink-secondary"}`}
+            >
+              <span
+                className="size-2.5"
+                style={{ background: `var(--color-${b.colour})` }}
+              />
               {b.label}
             </li>
           ))}
@@ -58,22 +119,27 @@ async function Rainbow() {
       </Card>
 
       <Card>
-        <CardHeader eyebrow="Method" title="How the bands are drawn" />
+        <CardHeader eyebrow="Method" title="How it's drawn" />
         <p className="text-ink-secondary mt-2 text-sm">
-          Daily SOL prices since {shortDate(r.points[0].t)} from CoinGecko&apos;s <code>/coins/solana/market_chart</code>.
-          We fit log(price) against log(days since the first price), then measure each day&apos;s distance from that line in
-          standard deviations of the residual. Band edges sit at {BAND_EDGES.map((e) => `${e > 0 ? "+" : ""}${e}σ`).join(", ")}.
-          It describes where price sits against its own history; it does not predict it.
+          Daily prices since {shortDate(r.points[0].t)} from{" "}
+          <code>/coins/{id}/market_chart</code>, log-price fit on log-time.
+          Bands at{" "}
+          {BAND_EDGES.map((e) => `${e > 0 ? "+" : ""}${e}σ`).join(", ")}.
+          Descriptive, not a forecast.
         </p>
       </Card>
     </>
   );
 }
 
-export default function RainbowPage() {
+export default function RainbowPage({
+  searchParams,
+}: {
+  searchParams: Search;
+}) {
   return (
-    <Suspense fallback={<Pending label="Fitting the SOL trend…" />}>
-      <Rainbow />
+    <Suspense fallback={<Pending label="Fitting the trend…" />}>
+      <Rainbow searchParams={searchParams} />
     </Suspense>
   );
 }

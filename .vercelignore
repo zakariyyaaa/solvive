@@ -1,0 +1,6 @@
+# Secrets go in as Vercel env vars, never as uploaded files.
+.env*
+!.env.example
+.next
+node_modules
+.git

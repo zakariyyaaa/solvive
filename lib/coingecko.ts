@@ -23,6 +23,8 @@ export type Pool = {
     reserve_in_usd: string | null;
     fdv_usd: string | null;
     volume_usd: { h24: string | null };
+    price_change_percentage?: { h24: string | null };
+    transactions?: { h24?: { buys: number; sells: number } };
   };
   relationships: {
     base_token: { data: { id: string } };
@@ -51,30 +53,66 @@ export type Token = {
 
 type ListResponse<T, I = Pool> = { data: T[]; included?: I[] };
 
-async function get<T>(path: string, params: Record<string, string | number> = {}, root = false): Promise<T> {
+async function get<T>(
+  path: string,
+  params: Record<string, string | number> = {},
+  root = false,
+): Promise<T> {
   const key = process.env.COINGECKO_API_KEY;
-  const base = root ? (key ? PRO_ROOT : PUBLIC_ROOT) : key ? PRO_BASE : PUBLIC_BASE;
+  const base = root
+    ? key
+      ? PRO_ROOT
+      : PUBLIC_ROOT
+    : key
+      ? PRO_BASE
+      : PUBLIC_BASE;
   const url = new URL(base + path);
-  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
+  for (const [k, v] of Object.entries(params))
+    url.searchParams.set(k, String(v));
 
   const headers: Record<string, string> = { accept: "application/json" };
   if (key) headers["x-cg-pro-api-key"] = key;
 
+  const backoff = (attempt: number) =>
+    new Promise((r) => setTimeout(r, 2_000 * (attempt + 1)));
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url, { headers, cache: "no-store" });
+    let res: Response;
+    try {
+      res = await fetch(url, { headers, cache: "no-store" });
+    } catch (error) {
+      // A report makes ~120 calls, so one dropped connection shouldn't sink it.
+      if (attempt < 3) {
+        await backoff(attempt);
+        continue;
+      }
+      const cause = (error as { cause?: { code?: string } }).cause?.code;
+      throw new Error(
+        `CoinGecko unreachable on ${path}${cause ? ` (${cause})` : ""}`,
+        {
+          cause: error,
+        },
+      );
+    }
     if (res.ok) return (await res.json()) as T;
     // The public API allows ~30 calls a minute; back off instead of failing the report.
-    if (res.status === 429 && attempt < 4) {
-      await new Promise((r) => setTimeout(r, 2_000 * (attempt + 1)));
+    if ((res.status === 429 || res.status >= 500) && attempt < 4) {
+      await backoff(attempt);
       continue;
     }
-    throw new Error(`CoinGecko ${res.status} on ${path}: ${(await res.text()).slice(0, 200)}`);
+    throw new Error(
+      `CoinGecko ${res.status} on ${path}: ${(await res.text()).slice(0, 200)}`,
+    );
   }
 }
 
 export const tokenAddress = (id: string) => id.replace(/^solana_/, "");
 
-export async function megafilterLaunches(dex: string, minAgeHours: number, maxAgeHours: number, page: number) {
+export async function megafilterLaunches(
+  dex: string,
+  minAgeHours: number,
+  maxAgeHours: number,
+  page: number,
+) {
   const res = await get<ListResponse<Pool>>("/pools/megafilter", {
     networks: "solana",
     dexes: dex,
@@ -87,14 +125,20 @@ export async function megafilterLaunches(dex: string, minAgeHours: number, maxAg
 }
 
 export async function activeDexPools(dex: string, page: number) {
-  const res = await get<ListResponse<Pool>>(`/networks/solana/dexes/${dex}/pools`, {
-    sort: "h24_tx_count_desc",
-    page,
-  });
+  const res = await get<ListResponse<Pool>>(
+    `/networks/solana/dexes/${dex}/pools`,
+    {
+      sort: "h24_tx_count_desc",
+      page,
+    },
+  );
   return res.data;
 }
 
-export async function tokensByAddress(addresses: string[], withTopPools = false) {
+export async function tokensByAddress(
+  addresses: string[],
+  withTopPools = false,
+) {
   const out: { tokens: Token[]; pools: Pool[] } = { tokens: [], pools: [] };
   for (let i = 0; i < addresses.length; i += 30) {
     const chunk = addresses.slice(i, i + 30);
@@ -108,19 +152,107 @@ export async function tokensByAddress(addresses: string[], withTopPools = false)
   return out;
 }
 
-export function coingecko<T>(path: string, params: Record<string, string | number> = {}) {
+export function coingecko<T>(
+  path: string,
+  params: Record<string, string | number> = {},
+) {
   return get<T>(path, params, true);
 }
 
 export async function topSolanaPools(pages: number) {
-  const out: { pools: Pool[]; dexNames: Map<string, string> } = { pools: [], dexNames: new Map() };
+  const out: { pools: Pool[]; dexNames: Map<string, string> } = {
+    pools: [],
+    dexNames: new Map(),
+  };
   for (let page = 1; page <= pages; page++) {
-    const res = await get<ListResponse<Pool, { id: string; type: string; attributes: { name: string } }>>(
-      "/pools/megafilter",
-      { networks: "solana", sort: "h24_volume_usd_desc", include: "dex", page },
-    );
+    const res = await get<
+      ListResponse<
+        Pool,
+        { id: string; type: string; attributes: { name: string } }
+      >
+    >("/pools/megafilter", {
+      networks: "solana",
+      sort: "h24_volume_usd_desc",
+      include: "dex",
+      page,
+    });
     out.pools.push(...res.data);
-    for (const inc of res.included ?? []) if (inc.type === "dex") out.dexNames.set(inc.id, inc.attributes.name);
+    for (const inc of res.included ?? [])
+      if (inc.type === "dex") out.dexNames.set(inc.id, inc.attributes.name);
   }
   return out;
+}
+
+export function onchain<T>(
+  path: string,
+  params: Record<string, string | number> = {},
+) {
+  return get<T>(path, params);
+}
+
+type WalletBalances = {
+  data: {
+    attributes: {
+      total_value_usd: string;
+      balances: {
+        address: string;
+        symbol: string;
+        coingecko_coin_id: string | null;
+        balance: string;
+        value_usd: string;
+      }[];
+    };
+  };
+};
+
+type WalletPnl = {
+  data: {
+    attributes: {
+      total_realized_pnl_usd: string | number;
+      total_unrealized_pnl_usd: string | number;
+      token_stats: {
+        address: string;
+        realized_pnl_usd: string;
+        unrealized_pnl_usd: string | null;
+        average_buy_price_usd: string;
+        total_buy_usd: string;
+      }[];
+    };
+  };
+};
+
+// Wallet balances and PnL exist only on the keyed API (Analyst plan and up).
+export function walletBalances(owner: string) {
+  return get<WalletBalances>(
+    `/onchain/wallets/${owner}/balances`,
+    { networks: "solana" },
+    true,
+  ).then((r) => r.data.attributes);
+}
+
+export function walletPnl(owner: string) {
+  return get<WalletPnl>(
+    `/onchain/wallets/${owner}/pnl`,
+    { networks: "solana", per_page: 300 },
+    true,
+  ).then((r) => r.data.attributes);
+}
+
+export type WalletTrade = {
+  attributes: {
+    block_timestamp: string;
+    kind: "buy" | "sell";
+    from_token_address: string;
+    from_token_amount: string;
+    volume_in_usd: string;
+    is_anomalous: boolean;
+  };
+};
+
+export function walletTrades(owner: string, cursor?: string) {
+  return get<{ data: WalletTrade[]; meta?: { next_cursor: string | null } }>(
+    `/onchain/networks/solana/wallets/${owner}/trades`,
+    cursor ? { cursor } : {},
+    true,
+  );
 }

@@ -2,18 +2,9 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import { coingecko } from "../coingecko";
 
-export const BANDS = [
-  { label: "Deep value", colour: "band-1" },
-  { label: "Cheap", colour: "band-2" },
-  { label: "Below trend", colour: "band-3" },
-  { label: "On trend", colour: "band-4" },
-  { label: "Above trend", colour: "band-5" },
-  { label: "Expensive", colour: "band-6" },
-  { label: "Overheated", colour: "band-7" },
-] as const;
+import { bandFor } from "../rainbowBands";
 
-// Band edges in standard deviations of the log-price residual around the trend.
-export const BAND_EDGES = [-1.5, -0.9, -0.3, 0.3, 0.9, 1.5];
+export { BANDS, BAND_EDGES, bandFor } from "../rainbowBands";
 
 export type RainbowPoint = { t: number; price: number; trend: number };
 
@@ -26,11 +17,6 @@ export type Rainbow = {
   band: number;
   lastSeenBelow: number | null;
 };
-
-export function bandFor(z: number) {
-  const i = BAND_EDGES.findIndex((e) => z < e);
-  return i === -1 ? BAND_EDGES.length : i;
-}
 
 // Log-price against log-time, the usual rainbow model: cheap and transparent,
 // and good at saying where price sits relative to its own history.
@@ -52,7 +38,11 @@ export function fitRainbow(series: [number, number][]): Rainbow {
   const residuals = ys.map((y, i) => y - (a + b * xs[i]));
   const sigma = Math.sqrt(residuals.reduce((s, r) => s + r * r, 0) / n);
 
-  const points = series.map(([t, price], i) => ({ t, price, trend: Math.exp(a + b * xs[i]) }));
+  const points = series.map(([t, price], i) => ({
+    t,
+    price,
+    trend: Math.exp(a + b * xs[i]),
+  }));
   const last = points[points.length - 1];
   const z = residuals[n - 1] / sigma;
 
@@ -65,16 +55,39 @@ export function fitRainbow(series: [number, number][]): Rainbow {
     }
   }
 
-  return { points, sigma, price: last.price, trend: last.trend, z, band: bandFor(z), lastSeenBelow };
+  return {
+    points,
+    sigma,
+    price: last.price,
+    trend: last.trend,
+    z,
+    band: bandFor(z),
+    lastSeenBelow,
+  };
 }
 
-export async function getSolRainbow(): Promise<Rainbow> {
+export const RAINBOW_COINS = {
+  bitcoin: { symbol: "BTC", name: "Bitcoin" },
+  ethereum: { symbol: "ETH", name: "Ethereum" },
+  solana: { symbol: "SOL", name: "Solana" },
+} as const;
+
+export type RainbowCoin = keyof typeof RAINBOW_COINS;
+
+export function isRainbowCoin(id: string | undefined): id is RainbowCoin {
+  return !!id && id in RAINBOW_COINS;
+}
+
+export async function getRainbow(id: RainbowCoin): Promise<Rainbow> {
   "use cache";
   cacheLife("hours");
-  const res = await coingecko<{ prices: [number, number][] }>("/coins/solana/market_chart", {
-    vs_currency: "usd",
-    days: "max",
-    interval: "daily",
-  });
+  const res = await coingecko<{ prices: [number, number][] }>(
+    `/coins/${id}/market_chart`,
+    {
+      vs_currency: "usd",
+      days: "max",
+      interval: "daily",
+    },
+  );
   return fitRainbow(res.prices.filter(([, p]) => p > 0));
 }

@@ -24,7 +24,9 @@ async function Report() {
 
 export default function SurvivalPage() {
   return (
-    <Suspense fallback={<Pending label="Sampling launches from five launchpads…" />}>
+    <Suspense
+      fallback={<Pending label="Sampling launches from five launchpads…" />}
+    >
       <Report />
     </Suspense>
   );

@@ -1,13 +1,28 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import type { Metadata } from "next";
-import { Card, CardHeader } from "@/components/Card";
-import { PageHeader, Pending, Stat, Unavailable } from "@/components/PageHeader";
-import { BarList } from "@/components/charts/BarList";
-import { getSolDerivatives } from "@/lib/metrics/derivatives";
+import {
+  PageHeader,
+  Pending,
+  Stat,
+  Unavailable,
+} from "@/components/PageHeader";
+import { BarPanel } from "@/components/BarPanel";
+import { getSolDerivatives, type Perp } from "@/lib/metrics/derivatives";
+import { Logo } from "@/components/Logo";
 import { usd } from "@/lib/format";
+import { CoinGeckoLink } from "@/components/Attribution";
 
 export const metadata: Metadata = { title: "Funding & OI" };
+
+function VenueLabel({ perp }: { perp: Perp }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2.5">
+      <Logo src={perp.image} label={perp.venue} className="size-5" />
+      <span className="truncate">{perp.venue}</span>
+    </span>
+  );
+}
 
 const rate = (r: number) => `${r >= 0 ? "+" : ""}${r.toFixed(4)}%`;
 
@@ -29,56 +44,72 @@ async function Derivatives() {
         eyebrow="Positioning"
         title={
           <>
-            {flat ? "SOL funding is flat" : longsPay ? "Longs pay shorts on SOL perps" : "Shorts pay longs on SOL perps"}:{" "}
-            <span className={flat ? "text-ink-secondary" : longsPay ? "text-alive" : "text-dead"}>{rate(d.weightedFunding)}</span>{" "}
-            per funding period.
+            {flat
+              ? "SOL funding is flat"
+              : longsPay
+                ? "Longs pay shorts on SOL perps"
+                : "Shorts pay longs on SOL perps"}
+            :{" "}
+            <span
+              className={
+                flat
+                  ? "text-ink-secondary"
+                  : longsPay
+                    ? "text-alive"
+                    : "text-dead"
+              }
+            >
+              {rate(d.weightedFunding)}
+            </span>
           </>
         }
       >
-        Open-interest-weighted funding across {d.perps.length} SOL perpetuals, holding {usd(d.openInterest)} of open interest.{" "}
-        {leader.market} alone carries {(leader.share * 100).toFixed(0)}%.
+        {usd(d.openInterest)} OI across {d.perps.length} perps. {leader.venue}{" "}
+        holds {(leader.share * 100).toFixed(0)}
+        %.
       </PageHeader>
-      <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+      <div className="grid grid-cols-2 tiles lg:grid-cols-4">
         <Stat label="OI-weighted funding" value={rate(d.weightedFunding)} />
         <Stat label="Open interest" value={usd(d.openInterest)} />
-        <Stat label="Largest venue" value={leader.market} note={`${(leader.share * 100).toFixed(1)}% of OI`} />
+        <Stat
+          label="Largest venue"
+          value={leader.venue}
+          note={`${(leader.share * 100).toFixed(1)}% of OI`}
+        />
         <Stat label="Perpetuals tracked" value={d.perps.length} />
       </div>
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card>
-          <CardHeader eyebrow="Funding rate" title="By venue" />
-          <div className="mt-4">
-            <BarList
-              diverging
-              bars={d.perps.map((p) => ({
-                key: p.market + p.symbol,
-                label: p.market,
-                value: p.fundingRate,
-                display: rate(p.fundingRate),
-                colour: p.fundingRate >= 0 ? "alive" : "dead",
-              }))}
-            />
-          </div>
-        </Card>
-        <Card>
-          <CardHeader eyebrow="Open interest" title="Share by venue" />
-          <div className="mt-4">
-            <BarList
-              bars={d.perps.map((p) => ({
-                key: p.market + p.symbol,
-                label: p.market,
-                value: p.openInterest,
-                display: usd(p.openInterest),
-                colour: "accent",
-              }))}
-            />
-          </div>
-        </Card>
+      <div className="grid grid-cols-1 tiles lg:grid-cols-2">
+        <BarPanel
+          eyebrow="Funding rate"
+          title="By venue"
+          labelHeader="Venue"
+          valueHeader="Funding"
+          diverging
+          rows={d.perps.map((p) => ({
+            key: p.market + p.symbol,
+            label: <VenueLabel perp={p} />,
+            value: p.fundingRate,
+            display: rate(p.fundingRate),
+            colour: p.fundingRate >= 0 ? "alive" : "dead",
+          }))}
+        />
+        <BarPanel
+          eyebrow="Open interest"
+          title="Share by venue"
+          labelHeader="Venue"
+          valueHeader="Open interest"
+          rows={d.perps.map((p) => ({
+            key: p.market + p.symbol,
+            label: <VenueLabel perp={p} />,
+            value: p.openInterest,
+            display: usd(p.openInterest),
+            colour: "accent",
+          }))}
+        />
       </div>
       <p className="text-ink-muted text-xs">
-        Source: CoinGecko <code>/derivatives</code>, perpetual contracts indexed to SOL with open interest reported. Funding is
-        each venue&apos;s current rate as CoinGecko reports it; venues settle on different schedules. Open interest is as each venue reports it, so smaller venues may be
-        overstated.
+        Source: <CoinGeckoLink /> <code>/derivatives</code>. Venues self-report
+        OI and settle funding on different schedules.
       </p>
     </>
   );

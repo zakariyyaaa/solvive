@@ -1,3 +1,12 @@
+# Solvive UI rules
+
+## Copy: as little text as possible
+
+- A card reads at a glance. Labels, subtitles and insights stay at about four words; use `·` instead of a sentence ("Top 50 · 30D", not "Top 50 memes vs SOL, 30d").
+- Explanations, methodology and caveats never sit in the card body. They go behind an `InfoTip` (ⓘ) in the card header.
+- Prefer an icon, logo, colour swatch or arrow over a word whenever one carries the meaning (▲/▼ for change, token logos for tokens, swatches for legends).
+- Don't repeat what the value, chart or section title already says.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
