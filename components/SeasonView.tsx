@@ -5,6 +5,7 @@ import type { MemecoinSeason } from "@/lib/metrics/memecoinSeason";
 import { signedPct } from "@/lib/format";
 import { Card, CardHeader, Segmented } from "./Card";
 import { BarPanel } from "./BarPanel";
+import { LogoMap } from "./charts/LogoMap";
 import { PageHeader, Stat } from "./PageHeader";
 
 export function SeasonGauge({ index }: { index: number }) {
@@ -100,6 +101,19 @@ export function SeasonView({
         valueHeader="Return"
         extraHeaders={["vs SOL"]}
         diverging
+        chart={
+          <LogoMap
+            points={s.rows.map((r) => ({
+              key: r.id,
+              href: `/token/${r.id}`,
+              image: r.image,
+              symbol: r.symbol,
+              change: r.change,
+            }))}
+            baseline={s.solChange}
+            baselineLabel={`SOL ${signedPct(s.solChange)}`}
+          />
+        }
         rows={s.rows.map((r) => ({
           key: r.id,
           label: (
@@ -117,8 +131,8 @@ export function SeasonView({
         }))}
       >
         <p className="text-ink-muted mt-4 text-xs">
-          Bar = return minus SOL&apos;s. Season at 75+, SOL season at 25 or
-          less.
+          Each logo sits at its return; right of the dashed line beat SOL.
+          Season at 75+, SOL season at 25 or less.
         </p>
       </BarPanel>
     </>

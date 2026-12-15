@@ -5,6 +5,7 @@ import { Card, CardHeader, Segmented } from "./Card";
 import { BarList, type Bar } from "./charts/BarList";
 
 const VIEWS = ["Bars", "Table"] as const;
+const MAP_VIEWS = ["Map", "Table"] as const;
 
 export type Row = Bar & { cells?: string[] };
 
@@ -18,6 +19,7 @@ export function BarPanel({
   extraHeaders = [],
   share = !diverging,
   className = "",
+  chart,
   children,
 }: {
   eyebrow?: string;
@@ -29,21 +31,26 @@ export function BarPanel({
   extraHeaders?: string[];
   share?: boolean;
   className?: string;
+  // Replaces the bars with a chart of its own, shown as "Map".
+  chart?: ReactNode;
   children?: ReactNode;
 }) {
-  const [view, setView] = useState<(typeof VIEWS)[number]>("Bars");
+  const views = chart ? MAP_VIEWS : VIEWS;
+  const [view, setView] = useState<string>(views[0]);
   return (
     <Card className={className}>
       <CardHeader eyebrow={eyebrow} title={title}>
         <Segmented
-          options={VIEWS}
+          options={views}
           value={view}
           onChange={setView}
           label={`${title} view`}
         />
       </CardHeader>
       <div className="mt-4">
-        {view === "Bars" ? (
+        {view === "Map" ? (
+          chart
+        ) : view === "Bars" ? (
           <BarList bars={rows} diverging={diverging} />
         ) : (
           <BarTable
