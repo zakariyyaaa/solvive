@@ -1,17 +1,33 @@
-import { Suspense, type ReactNode } from "react";
-import { connection } from "next/server";
-import { notFound } from "next/navigation";
-import type { Metadata } from "next";
+import { Suspense } from "react";
 import { ArrowUpRight } from "lucide-react";
+import { CopyAddress } from "@/components/CopyAddress";
+import { ALIVE_RULE } from "@/lib/launchpads";
+import { isAlive } from "@/lib/survival";
+import { connection } from "next/server";
+import { notFound, redirect } from "next/navigation";
+import type { Metadata } from "next";
 import { Pending, Unavailable } from "@/components/PageHeader";
 import { Card, CardHeader } from "@/components/Card";
 import { PriceCard } from "@/components/PriceCard";
 import { NewsCard } from "@/components/NewsCard";
-import { getToken, getTokenPools, type TokenDetail } from "@/lib/metrics/token";
-import { getCoinPrice } from "@/lib/metrics/coinPrice";
+import {
+  coinIdForMint,
+  getToken,
+  getTokenByMint,
+  isMint,
+  type TokenDetail,
+} from "@/lib/metrics/token";
+import { getPoolCandles, getTokenOnchain } from "@/lib/metrics/tokenOnchain";
+import { getCoinPrice, type CoinPrice } from "@/lib/metrics/coinPrice";
 import { getCoinNews } from "@/lib/metrics/news";
-import { compact, shortDate, signedPct, usd } from "@/lib/format";
-import { Trend } from "@/components/Trend";
+import { compact, shortDate, usd } from "@/lib/format";
+import {
+  About,
+  Change,
+  OnchainSections,
+  Performance,
+  Row,
+} from "@/components/TokenOnchain";
 import { CoinGeckoLink } from "@/components/Attribution";
 import { Reveal } from "@/components/Reveal";
 
@@ -29,54 +45,118 @@ const fullUsd = new Intl.NumberFormat("en-US", {
 });
 const price = (n: number) => (n >= 1 ? fullUsd.format(n) : smallUsd.format(n));
 
-function Change({ value }: { value: number }) {
+// Pool candles give the short intervals CoinGecko's coin charts lack; a pool
+// quotes price, so a cap chart scales it by the token's supply.
+function withCandles(
+  chart: CoinPrice,
+  candles: { label: string; points: [number, number][] }[],
+): CoinPrice {
+  const supply =
+    chart.metric === "cap" && chart.marketCap
+      ? chart.marketCap / chart.price
+      : 1;
+  return {
+    ...chart,
+    ranges: candles.map((c) => c.label),
+    history: Object.fromEntries(
+      candles.map((c) => [
+        c.label,
+        c.points.map(([t, v]) => [t, v * supply] as [number, number]),
+      ]),
+    ),
+  };
+}
+
+function tradeLinks(t: TokenDetail) {
+  const mint = t.solanaAddress;
+  return [
+    mint && {
+      href: `https://dexscreener.com/solana/${mint}`,
+      label: "DEX Screener",
+    },
+    mint?.endsWith("pump") && {
+      href: `https://pump.fun/coin/${mint}`,
+      label: "pump.fun",
+    },
+    t.listed && {
+      href: `https://www.coingecko.com/en/coins/${t.id}`,
+      label: "CoinGecko",
+    },
+  ].filter(Boolean) as { href: string; label: string }[];
+}
+
+function Status({ alive }: { alive: boolean }) {
   return (
-    <span className={value >= 0 ? "text-alive" : "text-dead"}>
-      {signedPct(value)}
+    <span
+      className={`inline-flex items-center gap-1.5 px-2 text-xs font-semibold tracking-wider uppercase leading-6 ${alive ? "bg-alive-soft text-alive" : "bg-dead-soft text-dead"}`}
+      title={`Survival rule: at least ${usd(ALIVE_RULE.minLiquidityUsd)} liquidity and ${usd(ALIVE_RULE.minVolume24hUsd)} volume in 24h`}
+    >
+      <span
+        className={`size-1.5 rounded-full ${alive ? "bg-alive" : "bg-dead"}`}
+        aria-hidden
+      />
+      {alive ? "Alive" : "Dead"}
     </span>
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Header({ t, alive }: { t: TokenDetail; alive: boolean | null }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-2">
-      <dt className="text-ink-muted text-sm">{label}</dt>
-      <dd className="text-right font-mono text-sm">{children}</dd>
-    </div>
-  );
-}
-
-function Header({ t }: { t: TokenDetail }) {
-  return (
-    <div className="flex flex-wrap items-end gap-4 pt-2">
-      <div className="flex items-center gap-4">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={t.image} alt="" className="size-14" />
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-3xl font-semibold tracking-tight">{t.name}</h1>
-            <span className="text-ink-muted font-mono">{t.symbol}</span>
-            {t.rank && (
-              <span className="bg-surface-pill text-ink-secondary px-2 font-mono text-xs leading-6">
-                #{t.rank}
-              </span>
-            )}
-            {t.solanaAddress && (
-              <span className="border-accent text-accent border px-1.5 text-xs leading-5">
-                Solana
+    <div className="flex flex-wrap items-center justify-between gap-4 pt-2 pb-5">
+      <div className="flex items-center gap-5">
+        {t.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={t.image}
+            alt=""
+            className="border-accent size-20 border-2 object-cover"
+          />
+        ) : (
+          <span className="border-accent bg-surface-pill text-accent flex size-20 items-center justify-center border-2 font-mono text-3xl font-semibold">
+            {t.symbol.slice(0, 1)}
+          </span>
+        )}
+        <div className="flex flex-col gap-2.5">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
+              {t.name}
+            </h1>
+            {t.symbol.toLowerCase() !== t.name.toLowerCase() && (
+              <span className="text-ink-muted font-mono text-lg">
+                {t.symbol}
               </span>
             )}
           </div>
-          {t.solanaAddress && (
-            <p
-              className="text-ink-muted mt-1 font-mono text-xs"
-              title={t.solanaAddress}
-            >
-              {t.solanaAddress.slice(0, 6)}…{t.solanaAddress.slice(-6)}
-            </p>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {alive != null && <Status alive={alive} />}
+            {t.solanaAddress && (
+              <span className="bg-accent text-ink-inverse px-2 text-xs font-semibold leading-6">
+                Solana
+              </span>
+            )}
+            {t.rank && (
+              <span className="bg-surface-pill text-ink-secondary px-2 font-mono text-xs leading-6">
+                Rank #{t.rank}
+              </span>
+            )}
+            {t.solanaAddress && <CopyAddress address={t.solanaAddress} />}
+          </div>
         </div>
       </div>
+      <nav className="flex flex-wrap gap-2" aria-label="Open elsewhere">
+        {tradeLinks(t).map((l) => (
+          <a
+            key={l.href}
+            href={l.href}
+            target="_blank"
+            rel="noreferrer"
+            className="bg-surface border-line text-ink-secondary hover:text-accent hover:border-accent inline-flex items-center gap-1 border px-2.5 py-1.5 text-sm transition-colors"
+          >
+            {l.label}
+            <ArrowUpRight size={14} />
+          </a>
+        ))}
+      </nav>
     </div>
   );
 }
@@ -86,7 +166,7 @@ function MarketStats({ t }: { t: TokenDetail }) {
     <Card className="flex flex-col">
       <CardHeader eyebrow="Market" title="Stats" />
       <dl className="divide-line mt-2 divide-y">
-        <Row label="Market cap">{usd(t.marketCap)}</Row>
+        <Row label="Price">{price(t.price)}</Row>
         {t.fdv !== null && <Row label="Fully diluted">{usd(t.fdv)}</Row>}
         <Row label="Volume, 24h">{usd(t.volume)}</Row>
         {t.circulating !== null && (
@@ -95,207 +175,22 @@ function MarketStats({ t }: { t: TokenDetail }) {
         {t.maxSupply !== null && (
           <Row label="Max supply">{compact(t.maxSupply)}</Row>
         )}
-        <Row label="All-time high">
-          {price(t.ath)}
-          {t.athDate && (
-            <span className="text-ink-muted ml-2 text-xs">
-              {shortDate(Date.parse(t.athDate))}
-            </span>
-          )}
-        </Row>
-        <Row label="From ATH">
-          <Change value={t.fromAth} />
-        </Row>
+        {t.listed && (
+          <>
+            <Row label="All-time high">
+              {price(t.ath)}
+              {t.athDate && (
+                <span className="text-ink-muted ml-2 text-xs">
+                  {shortDate(Date.parse(t.athDate))}
+                </span>
+              )}
+            </Row>
+            <Row label="From ATH">
+              <Change value={t.fromAth} />
+            </Row>
+          </>
+        )}
       </dl>
-    </Card>
-  );
-}
-
-function Performance({ t }: { t: TokenDetail }) {
-  const rows = [...t.changes, { label: "From ATH", value: t.fromAth }];
-  const max = Math.max(...rows.map((r) => Math.abs(r.value)), 1);
-  const year =
-    t.changes.find((c) => c.label === "1y") ?? t.changes[t.changes.length - 1];
-  return (
-    <Card className="flex flex-col gap-5">
-      <CardHeader eyebrow="Returns" title="Performance" />
-      <div>
-        <p
-          className={`font-mono text-3xl font-semibold tracking-tight ${year.value >= 0 ? "text-alive" : "text-dead"}`}
-        >
-          {signedPct(year.value)}
-        </p>
-        <p className="text-ink-muted text-sm">
-          over the last {year.label === "1y" ? "year" : year.label}
-        </p>
-      </div>
-      <ul className="flex flex-col gap-3">
-        {rows.map((r, i) => {
-          const width = `${(Math.abs(r.value) / max) * 50}%`;
-          const up = r.value >= 0;
-          return (
-            <li
-              key={r.label}
-              className={`grid grid-cols-[4.5rem_minmax(0,1fr)_4.5rem] items-center gap-3 ${i === rows.length - 1 ? "border-line border-t pt-3" : ""}`}
-            >
-              <span className="text-ink-muted text-sm">{r.label}</span>
-              <span className="bg-surface-pill relative h-2">
-                <span className="bg-line-strong absolute inset-y-0 left-1/2 w-px" />
-                <span
-                  className={`absolute inset-y-0 ${up ? "bg-alive left-1/2" : "bg-dead right-1/2"}`}
-                  style={{ width }}
-                />
-              </span>
-              <span className="text-right font-mono text-sm">
-                <Change value={r.value} />
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </Card>
-  );
-}
-
-function Crowd({ t }: { t: TokenDetail }) {
-  const bull = t.bullish;
-  const mood =
-    bull === null
-      ? "No votes yet"
-      : bull >= 60
-        ? "Mostly bullish"
-        : bull <= 40
-          ? "Mostly bearish"
-          : "Split down the middle";
-  return (
-    <Card className="flex flex-col gap-5">
-      <CardHeader eyebrow="Community" title="Sentiment" />
-      <div>
-        <p
-          className={`font-mono text-3xl font-semibold tracking-tight ${bull === null ? "" : bull >= 50 ? "text-alive" : "text-dead"}`}
-        >
-          {mood}
-        </p>
-        <p className="text-ink-muted text-sm">
-          CoinGecko users&apos; vote today
-        </p>
-      </div>
-      {bull !== null && (
-        <div>
-          <div className="flex h-2 gap-0.5">
-            <span className="bg-alive h-full" style={{ width: `${bull}%` }} />
-            <span className="bg-dead h-full flex-1" />
-          </div>
-          <div className="mt-2 flex justify-between font-mono text-sm">
-            <Trend up>{bull.toFixed(0)}% bullish</Trend>
-            <Trend up={false}>{(100 - bull).toFixed(0)}% bearish</Trend>
-          </div>
-        </div>
-      )}
-      <dl className="divide-line border-line mt-auto divide-y border-t">
-        <Row label="On watchlists">{compact(t.watchers)}</Row>
-        <Row label="Market cap rank">{t.rank ? `#${t.rank}` : "Unranked"}</Row>
-      </dl>
-    </Card>
-  );
-}
-
-function About({ t }: { t: TokenDetail }) {
-  const links = [
-    t.website && { href: t.website, label: "Website" },
-    t.twitter && { href: `https://x.com/${t.twitter}`, label: `@${t.twitter}` },
-    t.explorer && { href: t.explorer, label: "Explorer" },
-  ].filter(Boolean) as { href: string; label: string }[];
-  return (
-    <Card className="flex flex-col gap-4">
-      <CardHeader eyebrow="Project" title={`About ${t.name}`} />
-      {t.about && (
-        <p className="text-ink-secondary text-sm leading-relaxed">{t.about}</p>
-      )}
-      {t.categories.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {t.categories.slice(0, 5).map((c) => (
-            <span
-              key={c}
-              className="bg-surface-pill text-ink-secondary px-2 py-0.5 text-xs"
-            >
-              {c}
-            </span>
-          ))}
-        </div>
-      )}
-      {links.length > 0 && (
-        <div className="mt-auto flex flex-wrap gap-4 text-sm">
-          {links.map((l) => (
-            <a
-              key={l.href}
-              href={l.href}
-              target="_blank"
-              rel="noreferrer"
-              className="text-ink-secondary hover:text-accent inline-flex items-center gap-1 transition-colors"
-            >
-              {l.label}
-              <ArrowUpRight size={14} />
-            </a>
-          ))}
-        </div>
-      )}
-    </Card>
-  );
-}
-
-async function Pools({ address }: { address: string }) {
-  let pools;
-  try {
-    pools = await getTokenPools(address);
-  } catch {
-    return null;
-  }
-  if (!pools.length) return null;
-  return (
-    <Card className="flex flex-col gap-3 xl:col-span-2">
-      <CardHeader eyebrow="On Solana" title="Where it trades" />
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="text-ink-muted text-left text-xs">
-            <tr className="border-line border-b">
-              <th className="py-2 pr-3 font-normal">Pool</th>
-              <th className="hidden py-2 pr-3 font-normal sm:table-cell">
-                DEX
-              </th>
-              <th className="py-2 pr-3 text-right font-normal">Liquidity</th>
-              <th className="hidden py-2 pr-3 text-right font-normal sm:table-cell">
-                Volume, 24h
-              </th>
-              <th className="py-2 text-right font-normal">24h</th>
-            </tr>
-          </thead>
-          <tbody className="divide-line divide-y">
-            {pools.map((p) => (
-              <tr
-                key={p.id}
-                className="hover:bg-surface-pill transition-colors"
-              >
-                <td className="max-w-40 truncate py-2.5 pr-3 font-medium sm:max-w-none sm:whitespace-nowrap">
-                  {p.name}
-                </td>
-                <td className="text-ink-secondary hidden py-2.5 pr-3 whitespace-nowrap sm:table-cell">
-                  {p.dex}
-                </td>
-                <td className="py-2.5 pr-3 text-right font-mono">
-                  {usd(p.liquidity)}
-                </td>
-                <td className="hidden py-2.5 pr-3 text-right font-mono sm:table-cell">
-                  {usd(p.volume)}
-                </td>
-                <td className="py-2.5 text-right font-mono">
-                  <Change value={p.change24h} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
     </Card>
   );
 }
@@ -313,53 +208,143 @@ async function News({ id, name }: { id: string; name: string }) {
   } catch {
     return null;
   }
+  if (!news.items.length) return null;
   return <NewsCard title={`${name} news`} items={news.items} now={news.now} />;
+}
+
+async function Onchain({ t, address }: { t: TokenDetail; address: string }) {
+  let o;
+  try {
+    o = await getTokenOnchain(address);
+  } catch {
+    return <OffchainSections t={t} />;
+  }
+  return <OnchainSections t={t} o={o} />;
+}
+
+function OffchainSections({ t }: { t: TokenDetail }) {
+  const links = [
+    t.website && { href: t.website, label: "Website" },
+    t.twitter && { href: `https://x.com/${t.twitter}`, label: `@${t.twitter}` },
+    t.explorer && { href: t.explorer, label: "Explorer" },
+  ].filter(Boolean) as { href: string; label: string }[];
+  return (
+    <div className="grid grid-cols-1 tiles md:grid-cols-2">
+      <Performance rows={t.changes} fromAth={t.fromAth} />
+      <About t={t} links={links} />
+    </div>
+  );
+}
+
+async function loadListed(id: string) {
+  const [t, base] = await Promise.all([getToken(id), getCoinPrice(id)]);
+  let chart: CoinPrice | null = base;
+  const onchain = t.solanaAddress
+    ? await getTokenOnchain(t.solanaAddress).catch(() => null)
+    : null;
+  // Young tokens have no CoinGecko 24h change yet; their deepest pool has one.
+  const day = onchain?.moves.find((m) => m.label === "24h");
+  if (base.change24h == null && day) chart = { ...base, change24h: day.value };
+  const candles = onchain?.deepestPool
+    ? await getPoolCandles(onchain.deepestPool).catch(() => [])
+    : [];
+  if (candles.length) chart = withCandles(chart, candles);
+  return { t, chart, onchain };
+}
+
+// A pump.fun token CoinGecko hasn't listed: everything comes from its pools.
+async function loadMint(mint: string) {
+  const [t, onchain] = await Promise.all([
+    getTokenByMint(mint),
+    getTokenOnchain(mint).catch(() => null),
+  ]);
+  const candles = onchain?.deepestPool
+    ? await getPoolCandles(onchain.deepestPool).catch(() => [])
+    : [];
+  const chart: CoinPrice | null = candles.length
+    ? withCandles(
+        {
+          name: t.name,
+          symbol: t.symbol,
+          image: t.image,
+          price: t.price,
+          marketCap: t.marketCap || null,
+          metric: "cap",
+          change24h:
+            onchain?.moves.find((m) => m.label === "24h")?.value ?? null,
+          ranges: [],
+          history: {},
+        },
+        candles,
+      )
+    : null;
+  return { t, chart, onchain };
 }
 
 async function Token({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!/^[a-z0-9-]+$/.test(id)) notFound();
+  const mint = isMint(id);
+  if (!mint && !/^[a-z0-9-]+$/.test(id)) notFound();
   await connection();
-  let t, chart;
+  if (mint) {
+    const coinId = await coinIdForMint(id);
+    if (coinId) redirect(`/token/${coinId}`);
+  }
+  let loaded;
   try {
-    [t, chart] = await Promise.all([getToken(id), getCoinPrice(id)]);
+    loaded = mint ? await loadMint(id) : await loadListed(id);
   } catch (e) {
     if (e instanceof Error && e.message.includes(" 404 ")) notFound();
     return <Unavailable error={e} />;
   }
+  const { t, chart, onchain } = loaded;
   return (
     <>
-      <Header t={t} />
+      <Header
+        t={t}
+        alive={
+          onchain
+            ? isAlive({
+                liquidityUsd: onchain.liquidity,
+                volume24hUsd: onchain.pools.reduce((s, p) => s + p.volume, 0),
+              })
+            : null
+        }
+      />
       <div className="grid grid-cols-1 tiles xl:grid-cols-3">
-        <PriceCard data={chart} className="xl:col-span-2" />
+        {chart && <PriceCard data={chart} className="xl:col-span-2" />}
         <MarketStats t={t} />
       </div>
-      <div className="grid grid-cols-1 tiles md:grid-cols-2 xl:grid-cols-3">
-        <Performance t={t} />
-        <Crowd t={t} />
-        <About t={t} />
-      </div>
-      <div className="grid grid-cols-1 tiles xl:grid-cols-3">
-        {t.solanaAddress && (
-          <Suspense fallback={<Pending label="Loading Solana pools…" />}>
-            <Reveal>
-              <Pools address={t.solanaAddress} />
-            </Reveal>
-          </Suspense>
-        )}
-        <Suspense fallback={<Pending label="Loading headlines…" />}>
+      {t.solanaAddress ? (
+        <Suspense fallback={<Pending label="Reading holders and pools…" />}>
+          <Reveal>
+            <Onchain t={t} address={t.solanaAddress} />
+          </Reveal>
+        </Suspense>
+      ) : (
+        <OffchainSections t={t} />
+      )}
+      {t.listed && (
+        <Suspense fallback={null}>
           <Reveal>
             <News id={t.id} name={t.name} />
           </Reveal>
         </Suspense>
-      </div>
+      )}
       <p className="text-ink-muted text-xs">
-        Source: <CoinGeckoLink /> <code>/coins/{t.id}</code>,{" "}
-        <code>/coins/{t.id}/market_chart</code>, <code>/news</code>
+        Source: <CoinGeckoLink />{" "}
+        {t.listed && (
+          <>
+            <code>/coins/{t.id}</code>, <code>/coins/{t.id}/market_chart</code>,{" "}
+            <code>/news</code>{" "}
+          </>
+        )}
         {t.solanaAddress && (
           <>
-            {" "}
-            and <code>/onchain/networks/solana/tokens/…/pools</code>
+            {t.listed && "and "}
+            <code>/onchain/networks/solana/tokens/…</code> <code>/pools</code>,{" "}
+            <code>/info</code>, <code>/top_holders</code>,{" "}
+            <code>/holders_chart</code>
           </>
         )}
         .

@@ -5,8 +5,6 @@ import { Segmented } from "./Card";
 import type { CoinPrice, PriceRange } from "@/lib/metrics/coinPrice";
 import { Trend } from "./Trend";
 
-const RANGES: PriceRange[] = ["1D", "7D", "1M"];
-
 const fullUsd = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
@@ -32,13 +30,16 @@ const tickUsd = new Intl.NumberFormat("en-US", {
 });
 const priceLabel = (n: number) =>
   n >= 1 ? fullUsd.format(n) : smallUsd.format(n);
+// Hover reads a market cap as $435.9K, a price with its significant digits.
+const pointLabel = (n: number) =>
+  n >= 10_000 ? compactUsd.format(n) : priceLabel(n);
 const axisLabel = (n: number) =>
   n >= 1 ? compactUsd.format(n) : tickUsd.format(n);
 
 // Labels are formatted in UTC so the server render and the browser agree.
-function timeLabel(t: number, range: PriceRange) {
+function timeLabel(t: number, intraday: boolean) {
   const d = new Date(t);
-  if (range === "1D")
+  if (intraday)
     return d.toLocaleTimeString("en-GB", {
       hour: "2-digit",
       minute: "2-digit",
@@ -76,7 +77,9 @@ function niceTicks(min: number, max: number, count = 5) {
   const step =
     [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw;
   const ticks: number[] = [];
-  for (let v = Math.ceil(min / step) * step; v <= max; v += step) ticks.push(v);
+  // Padding can push the floor below zero; a price or cap axis starts at $0.
+  for (let v = Math.max(0, Math.ceil(min / step) * step); v <= max; v += step)
+    ticks.push(v);
   return ticks;
 }
 
@@ -89,6 +92,7 @@ function PriceChart({
   range: PriceRange;
   up: boolean;
 }) {
+  const intraday = points.at(-1)![0] - points[0][0] < 2 * 86_400_000;
   const W = 1000;
   const H = 300;
   const prices = points.map((p) => p[1]);
@@ -207,7 +211,7 @@ function PriceChart({
               }}
             >
               <p className="font-mono text-sm font-semibold">
-                {priceLabel(hovered[1])}
+                {pointLabel(hovered[1])}
               </p>
               <p className="text-ink-muted font-mono text-xs">
                 {hoverLabel(hovered[0])} UTC
@@ -245,7 +249,7 @@ function PriceChart({
             left: `calc((100% - 3rem) * ${(x(points[i][0]) / W).toFixed(4)})`,
           }}
         >
-          {timeLabel(points[i][0], range)}
+          {timeLabel(points[i][0], intraday)}
         </span>
       ))}
     </div>
@@ -259,7 +263,7 @@ export function PriceCard({
   data: CoinPrice;
   className?: string;
 }) {
-  const [range, setRange] = useState<PriceRange>("1D");
+  const [range, setRange] = useState<PriceRange>(data.ranges[0]);
   const points = data.history[range];
   const rangeChange = ((points.at(-1)![1] - points[0][1]) / points[0][1]) * 100;
 
@@ -267,39 +271,38 @@ export function PriceCard({
     <section
       className={`bg-surface border-line rounded-card flex flex-col border p-3 ${className}`}
     >
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={data.image} alt="" className="size-6" />
-          <p className="font-semibold">
-            {data.name}{" "}
-            <span className="text-ink-muted ml-0.5 font-normal">
-              {data.symbol}
-            </span>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <p className="text-ink-muted text-xs font-medium tracking-wide uppercase">
+            {data.metric === "cap" ? "Market cap" : "Price"}
           </p>
-          <span
-            className="bg-alive size-1.5 shrink-0 rounded-full"
-            title="Live"
-          />
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <p className="font-mono text-2xl font-semibold tracking-tight">
+              {data.metric === "cap" && data.marketCap
+                ? compactUsd.format(data.marketCap)
+                : priceLabel(data.price)}
+            </p>
+            {data.change24h != null && (
+              <p className="font-mono text-sm">
+                <Trend up={data.change24h >= 0}>
+                  {Math.abs(data.change24h).toFixed(2)}%
+                </Trend>
+                <span className="text-ink-muted ml-1.5 font-sans">24h</span>
+              </p>
+            )}
+          </div>
+          {data.metric === "cap" && (
+            <p className="text-ink-muted font-mono text-xs">
+              Price {priceLabel(data.price)}
+            </p>
+          )}
         </div>
         <Segmented
-          options={RANGES}
+          options={data.ranges}
           value={range}
           onChange={setRange}
           label="Chart range"
         />
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <p className="font-mono text-2xl font-semibold tracking-tight">
-          {priceLabel(data.price)}
-        </p>
-        <p className="font-mono text-sm">
-          <Trend up={data.change24h >= 0}>
-            {Math.abs(data.change24h).toFixed(2)}%
-          </Trend>
-          <span className="text-ink-muted ml-1.5 font-sans">24h</span>
-        </p>
       </div>
 
       <PriceChart points={points} range={range} up={rangeChange >= 0} />

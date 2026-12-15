@@ -45,6 +45,8 @@ type CoinDetail = {
 
 export type TokenDetail = {
   id: string;
+  // False for a pump.fun token CoinGecko has not listed: the page is built from onchain data.
+  listed: boolean;
   name: string;
   symbol: string;
   image: string;
@@ -58,7 +60,8 @@ export type TokenDetail = {
   watchers: number;
   bullish: number | null;
   price: number;
-  changes: { label: string; value: number }[];
+  // CoinGecko leaves these null for young tokens; null shows as a dash, not 0%.
+  changes: { label: string; value: number | null }[];
   marketCap: number;
   fdv: number | null;
   volume: number;
@@ -94,6 +97,7 @@ export async function getToken(id: string): Promise<TokenDetail> {
     c.id === "solana" ? WRAPPED_SOL : c.platforms.solana || null;
   return {
     id: c.id,
+    listed: true,
     name: c.name,
     symbol: c.symbol.toUpperCase(),
     image: c.image.large,
@@ -113,10 +117,10 @@ export async function getToken(id: string): Promise<TokenDetail> {
     bullish: c.sentiment_votes_up_percentage,
     price: m.current_price.usd ?? 0,
     changes: [
-      { label: "24h", value: m.price_change_percentage_24h ?? 0 },
-      { label: "7d", value: m.price_change_percentage_7d ?? 0 },
-      { label: "30d", value: m.price_change_percentage_30d ?? 0 },
-      { label: "1y", value: m.price_change_percentage_1y ?? 0 },
+      { label: "24h", value: m.price_change_percentage_24h },
+      { label: "7d", value: m.price_change_percentage_7d },
+      { label: "30d", value: m.price_change_percentage_30d },
+      { label: "1y", value: m.price_change_percentage_1y },
     ],
     marketCap: m.market_cap.usd ?? 0,
     fdv: m.fully_diluted_valuation.usd ?? null,
@@ -129,50 +133,71 @@ export async function getToken(id: string): Promise<TokenDetail> {
   };
 }
 
-type RawPool = {
-  id: string;
-  attributes: {
-    name: string;
-    reserve_in_usd: string | null;
-    volume_usd: { h24: string | null };
-    price_change_percentage: { h24: string | null };
+export const isMint = (id: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(id);
+
+// A listed token has a CoinGecko page of its own; the mint route sends readers there.
+export async function coinIdForMint(mint: string): Promise<string | null> {
+  "use cache: remote";
+  cacheLife("days");
+  try {
+    const c = await coingecko<{ id: string }>(`/coins/solana/contract/${mint}`);
+    return c.id;
+  } catch {
+    return null;
+  }
+}
+
+type OnchainToken = {
+  data: {
+    attributes: {
+      address: string;
+      name: string;
+      symbol: string;
+      image_url: string | null;
+      price_usd: string | null;
+      fdv_usd: string | null;
+      market_cap_usd: string | null;
+      normalized_total_supply: string | null;
+      volume_usd: { h24: string | null };
+    };
   };
-  relationships: { dex: { data: { id: string } } };
 };
 
-export type TokenPool = {
-  id: string;
-  name: string;
-  dex: string;
-  liquidity: number;
-  volume: number;
-  change24h: number;
-};
-
-export async function getTokenPools(address: string): Promise<TokenPool[]> {
+export async function getTokenByMint(mint: string): Promise<TokenDetail> {
   "use cache: remote";
   cacheLife("minutes");
-  const res = await onchain<{
-    data: RawPool[];
-    included?: { id: string; type: string; attributes: { name: string } }[];
-  }>(`/networks/solana/tokens/${address}/pools`, { include: "dex" });
-  const names = new Map(
-    (res.included ?? [])
-      .filter((i) => i.type === "dex")
-      .map((i) => [i.id, i.attributes.name]),
+  const { data } = await onchain<OnchainToken>(
+    `/networks/solana/tokens/${mint}`,
   );
-  return res.data
-    .map((p) => {
-      const dex = p.relationships.dex.data.id;
-      return {
-        id: p.id,
-        name: p.attributes.name,
-        dex: names.get(dex) ?? dex,
-        liquidity: num(p.attributes.reserve_in_usd),
-        volume: num(p.attributes.volume_usd.h24),
-        change24h: num(p.attributes.price_change_percentage.h24),
-      };
-    })
-    .sort((a, b) => b.volume - a.volume)
-    .slice(0, 8);
+  const a = data.attributes;
+  const fdv = a.fdv_usd ? num(a.fdv_usd) : null;
+  return {
+    id: mint,
+    listed: false,
+    name: a.name,
+    symbol: a.symbol.toUpperCase(),
+    image: a.image_url && a.image_url !== "missing.png" ? a.image_url : "",
+    rank: null,
+    categories: [],
+    about: "",
+    website: null,
+    twitter: null,
+    explorer: `https://solscan.io/token/${mint}`,
+    solanaAddress: mint,
+    watchers: 0,
+    bullish: null,
+    price: num(a.price_usd),
+    changes: [],
+    // pump.fun mints its whole supply at launch, so the cap is the fully diluted value.
+    marketCap: a.market_cap_usd ? num(a.market_cap_usd) : (fdv ?? 0),
+    fdv,
+    volume: num(a.volume_usd.h24),
+    ath: 0,
+    fromAth: 0,
+    athDate: null,
+    circulating: null,
+    maxSupply: a.normalized_total_supply
+      ? num(a.normalized_total_supply)
+      : null,
+  };
 }
