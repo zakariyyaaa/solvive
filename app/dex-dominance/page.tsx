@@ -95,6 +95,9 @@ async function Dex() {
               <th className="px-3 py-3 text-right font-medium">24h volume</th>
               <th className="px-3 py-3 text-right font-medium">Share</th>
               <th className="hidden px-3 py-3 text-right font-medium sm:table-cell">
+                Liquidity
+              </th>
+              <th className="hidden px-3 py-3 text-right font-medium sm:table-cell">
                 Trades 24h
               </th>
               <th className="hidden px-5 py-3 text-right font-medium sm:table-cell">
@@ -116,6 +119,9 @@ async function Dex() {
                 </td>
                 <td className="px-3 py-3 text-right font-mono tabular-nums">
                   {(d.share * 100).toFixed(1)}%
+                </td>
+                <td className="hidden px-3 py-3 text-right font-mono tabular-nums sm:table-cell">
+                  {d.liquidity ? usd(d.liquidity) : "–"}
                 </td>
                 <td className="text-ink-secondary hidden px-3 py-3 text-right font-mono tabular-nums sm:table-cell">
                   {d.trades ? compact(d.trades) : "–"}

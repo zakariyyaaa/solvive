@@ -11,6 +11,7 @@ export type DexShare = {
   share: number;
   pools: number;
   trades: number;
+  liquidity: number;
 };
 
 // Onchain DEX ids mostly match CoinGecko exchange ids, which carry the logo.
@@ -27,6 +28,7 @@ async function dexLogo(id: string) {
 }
 
 const PAGES = 5;
+const MAX_RESERVE_TO_VOLUME = 50;
 
 export async function getDexDominance(): Promise<{
   dexes: DexShare[];
@@ -38,14 +40,24 @@ export async function getDexDominance(): Promise<{
   const { pools, dexNames } = await topSolanaPools(PAGES);
   const byDex = new Map<
     string,
-    { volume: number; pools: number; trades: number }
+    { volume: number; pools: number; trades: number; liquidity: number }
   >();
   for (const p of pools) {
     const id = p.relationships.dex.data.id;
-    const cur = byDex.get(id) ?? { volume: 0, pools: 0, trades: 0 };
+    const cur = byDex.get(id) ?? {
+      volume: 0,
+      pools: 0,
+      trades: 0,
+      liquidity: 0,
+    };
     const tx = p.attributes.transactions?.h24;
     cur.volume += num(p.attributes.volume_usd.h24);
     cur.pools += 1;
+    const reserve = num(p.attributes.reserve_in_usd);
+    const volume = num(p.attributes.volume_usd.h24);
+    // A pool of a mispriced token can report a billion-dollar reserve on a few
+    // million of volume; every pool in this top-volume set turns over far faster.
+    if (reserve <= volume * MAX_RESERVE_TO_VOLUME) cur.liquidity += reserve;
     cur.trades += (tx?.buys ?? 0) + (tx?.sells ?? 0);
     byDex.set(id, cur);
   }
@@ -61,6 +73,7 @@ export async function getDexDominance(): Promise<{
       share: total ? d.volume / total : 0,
       pools: d.pools,
       trades: d.trades,
+      liquidity: d.liquidity,
     }))
     .sort((a, b) => b.volume - a.volume);
   return { dexes, poolCount: pools.length, total };
