@@ -5,8 +5,10 @@ import type { Metadata } from "next";
 import { Card, CardHeader } from "@/components/Card";
 import { PageHeader, Pending, Unavailable } from "@/components/PageHeader";
 import { BarPanel } from "@/components/BarPanel";
-import { ShareBar } from "@/components/charts/ShareBar";
+import { ShareBars } from "@/components/charts/ShareBar";
 import { getNarratives } from "@/lib/metrics/narratives";
+import { getNarrativePerformance } from "@/lib/metrics/narrativePerformance";
+import { NarrativePerformance } from "@/components/NarrativePerformance";
 import { signedPct } from "@/lib/format";
 import { Logo } from "@/components/Logo";
 import { Trend } from "@/components/Trend";
@@ -22,6 +24,16 @@ const COLOURS = [
   "series-5",
   "series-6",
 ];
+
+async function Performance() {
+  let data;
+  try {
+    data = await getNarrativePerformance();
+  } catch {
+    return null;
+  }
+  return <NarrativePerformance data={data} />;
+}
 
 async function Narratives() {
   await connection();
@@ -60,31 +72,29 @@ async function Narratives() {
           eyebrow="Share of tracked market cap"
           title="This week vs last"
         />
-        <div className="mt-4 flex flex-col gap-5">
-          <div>
-            <p className="text-ink-muted mb-2 text-xs">Now</p>
-            <ShareBar
-              parts={narratives.map((n) => ({
+        <div className="mt-4">
+          <ShareBars
+            rows={[
+              { label: "Now", key: "share" as const },
+              { label: "7 days ago", key: "sharePrev" as const },
+            ].map((r) => ({
+              label: r.label,
+              parts: narratives.map((n) => ({
                 key: n.id,
-                share: n.share,
+                share: n[r.key],
                 colour: colourOf.get(n.id)!,
                 label: n.name,
-              }))}
-            />
-          </div>
-          <div>
-            <p className="text-ink-muted mb-2 text-xs">7 days ago</p>
-            <ShareBar
-              parts={narratives.map((n) => ({
-                key: n.id,
-                share: n.sharePrev,
-                colour: colourOf.get(n.id)!,
-                label: n.name,
-              }))}
-            />
-          </div>
+              })),
+            }))}
+          />
         </div>
       </Card>
+
+      <Suspense fallback={<Pending label="Ranking coins per narrative…" />}>
+        <Reveal>
+          <Performance />
+        </Reveal>
+      </Suspense>
 
       <div className="grid grid-cols-1 tiles lg:grid-cols-2">
         <BarPanel
