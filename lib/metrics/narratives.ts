@@ -28,7 +28,13 @@ export type Narrative = {
   share: number;
   sharePrev: number;
   coins: number;
-  leaders: { symbol: string; name: string; image: string; change7d: number }[];
+  leaders: {
+    id: string;
+    symbol: string;
+    name: string;
+    image: string;
+    change7d: number;
+  }[];
 };
 
 export async function getNarratives(): Promise<{
@@ -83,6 +89,7 @@ export async function getNarratives(): Promise<{
       )
       .slice(0, 3)
       .map((m) => ({
+        id: m.id,
         symbol: m.symbol.toUpperCase(),
         name: m.name,
         image: m.image,

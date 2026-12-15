@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { Card, CardHeader } from "@/components/Card";
@@ -142,13 +143,16 @@ async function Narratives() {
                           className={`px-3 py-3 ${k > 0 ? "hidden sm:table-cell" : ""} ${k > 1 ? "lg:hidden xl:table-cell" : ""}`}
                         >
                           {l && (
-                            <span className="flex items-center gap-2 font-mono text-xs">
+                            <Link
+                              href={`/token/${l.id}`}
+                              className="group/leader flex items-center gap-2 font-mono text-xs"
+                            >
                               <Logo
                                 src={l.image}
                                 label={l.symbol}
                                 className="size-5"
                               />
-                              <span className="text-ink truncate">
+                              <span className="text-ink group-hover/leader:text-accent truncate transition-colors">
                                 {l.symbol}
                               </span>
                               <span
@@ -156,7 +160,7 @@ async function Narratives() {
                               >
                                 {signedPct(l.change7d, 0)}
                               </span>
-                            </span>
+                            </Link>
                           )}
                         </td>
                       );
