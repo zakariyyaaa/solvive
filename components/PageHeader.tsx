@@ -14,14 +14,14 @@ export function PageHeader({
   aside?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 pt-2">
+    <div className="flex flex-wrap items-end justify-between gap-4 pt-2 pb-5">
       <div className="max-w-3xl">
         <Eyebrow>{eyebrow}</Eyebrow>
         <h1 className="mt-2 text-3xl leading-tight font-semibold tracking-tight md:text-4xl">
           {title}
         </h1>
         {children && (
-          <div className="text-ink-secondary mt-2 text-sm">{children}</div>
+          <div className="text-ink-secondary mt-3 text-sm">{children}</div>
         )}
       </div>
       <div className="flex flex-col items-start gap-3 sm:items-end">
