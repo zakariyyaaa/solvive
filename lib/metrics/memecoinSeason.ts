@@ -27,7 +27,7 @@ export type MemecoinSeason = {
   index: number;
   solChange: number;
   rows: SeasonRow[];
-  label: "Memecoin season" | "SOL season" | "No season";
+  label: "Memecoin season" | "SOL season" | "Neutral";
 };
 
 const TOP_N = 50;
@@ -67,7 +67,7 @@ function seasonFor(
         ? "Memecoin season"
         : index <= 25
           ? "SOL season"
-          : "No season",
+          : "Neutral",
   };
 }
 
