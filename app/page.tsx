@@ -134,6 +134,7 @@ const Dex = () =>
 const Trending = () =>
   load("Trending Pools", "/", getTrendingPools, (pools) => (
     <IndicatorCard
+      shareAs="trending-pools"
       subtitle="Top 5, 24H"
       title="Trending Pools"
       value={usd(pools.slice(0, 5).reduce((s, p) => s + p.volume, 0))}
@@ -159,6 +160,7 @@ const BuyPressure = () =>
     const share = buys / (total || 1);
     return (
       <IndicatorCard
+        shareAs="buy-pressure"
         subtitle="Trending pools, 24H"
         title="Buy Pressure"
         value={`${(share * 100).toFixed(0)}% buys`}
@@ -180,6 +182,7 @@ const Launches = () =>
   load("New Launches", "/survival", getNewLaunches, (l) => (
     <IndicatorCard
       href="/survival"
+      shareAs="new-launches"
       subtitle="New pools by venue"
       title="New Launches"
       value={`${l.perMinute.toFixed(1)} / min`}
@@ -212,6 +215,7 @@ const Majors = () =>
     const rank = majors.indexOf(sol) + 1;
     return (
       <IndicatorCard
+        shareAs="sol-vs-majors"
         subtitle="Return, 7D"
         title="SOL vs Majors"
         value={`SOL ${signedPct(sol.change7d)}`}
@@ -236,6 +240,7 @@ const SolBtc = () =>
   load("SOL / BTC", "/rainbow", getSolBtc, (r) => (
     <IndicatorCard
       href="/rainbow"
+      shareAs="sol-btc"
       subtitle="SOL in BTC, 30D"
       title="SOL / BTC"
       value={`${(r.last * 1000).toFixed(3)} mBTC`}
@@ -280,6 +285,7 @@ const Breadth = () =>
     const hot = b.tokens.filter((t) => t.turnover >= 0.1).length;
     return (
       <IndicatorCard
+        shareAs="trading-heat"
         subtitle="Top 100, vol / mcap, 24H"
         title="Trading Heat"
         value={`${hot} hot`}

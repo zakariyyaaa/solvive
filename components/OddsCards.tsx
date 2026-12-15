@@ -67,10 +67,12 @@ function Panel({
   icon,
   info,
   art,
+  shareAs,
   className = "",
   children,
 }: {
   title: string;
+  shareAs: string;
   sub?: string;
   icon?: LucideIcon;
   info?: ReactNode;
@@ -89,7 +91,10 @@ function Panel({
           icon={icon}
           action={
             <span className="flex items-center gap-3">
-              <ShareButton text={`${title} on Solvive`} />
+              <ShareButton
+                text={`${title} on Solvive`}
+                path={`/s/${shareAs}`}
+              />
               {info && <InfoTip>{info}</InfoTip>}
             </span>
           }
@@ -190,6 +195,7 @@ function BestGraduates({ odds }: { odds: Odds }) {
   return (
     <Panel
       title={`Best of ${cohortDay(odds)}'s graduates`}
+      shareAs="best-graduates"
       icon={Trophy}
       sub="Alive 4D+ by FDV"
     >
@@ -296,6 +302,7 @@ function Headline({ odds }: { odds: Odds }) {
     <Panel
       art={bush}
       title="Launch to listing"
+      shareAs="launch-to-listing"
       icon={Target}
       sub="pump.fun → CoinGecko"
       info={
@@ -330,6 +337,7 @@ function Volume({ venue }: { venue: Venue | null }) {
   return (
     <Panel
       title="PumpSwap volume"
+      shareAs="pumpswap-volume"
       icon={BarChart3}
       sub="Graduates, 24H"
       info={
@@ -400,6 +408,7 @@ function Funnel({ odds }: { odds: Odds }) {
   return (
     <Panel
       title="The journey"
+      shareAs="the-journey"
       icon={Route}
       sub={`Cohort ${cohortDay(odds)}, 4D+`}
       info={
@@ -476,6 +485,7 @@ export function OddsSection({ odds }: { odds: Odds }) {
         <BestGraduates odds={odds} />
         <Panel
           title="Wallet Tracker"
+          shareAs="wallet-tracker"
           icon={Radar}
           sub="Top realized PnL, 7D"
           info="Wallets with the most realized profit (sold, not paper gains) on the 10 busiest PumpSwap tokens born this week, from CoinGecko's top-traders and wallet APIs. Holds are each wallet's largest balances now."

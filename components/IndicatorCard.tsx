@@ -42,6 +42,7 @@ export function CardTitle({
 
 export function IndicatorCard({
   href,
+  shareAs,
   subtitle,
   title,
   value,
@@ -50,6 +51,9 @@ export function IndicatorCard({
   className = "",
 }: {
   href?: string;
+  // A /s/ share card (lib/shareCards), for cards whose own page can't carry
+  // this card's preview image.
+  shareAs?: string;
   subtitle: string;
   title: string;
   value: ReactNode;
@@ -57,6 +61,7 @@ export function IndicatorCard({
   children?: ReactNode;
   className?: string;
 }) {
+  const sharePath = shareAs ? `/s/${shareAs}` : href;
   const frame =
     "group bg-surface border-line flex flex-col border p-1.5 transition-colors";
   const body = (
@@ -72,7 +77,7 @@ export function IndicatorCard({
                 className="text-ink-muted group-hover:text-accent shrink-0 transition-colors"
               />
             ) : (
-              <ShareButton text={`${title} on Solvive`} />
+              <ShareButton text={`${title} on Solvive`} path={sharePath} />
             )
           }
         />
@@ -89,7 +94,7 @@ export function IndicatorCard({
       </div>
     </>
   );
-  const share = <ShareButton text={`${title} on Solvive`} path={href} />;
+  const share = <ShareButton text={`${title} on Solvive`} path={sharePath} />;
   // A button can't sit inside a link, so on linked cards the share button is a
   // sibling laid over the header, left of the arrow.
   return href ? (

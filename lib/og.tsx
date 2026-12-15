@@ -278,11 +278,11 @@ export function OgSeasonBar({ index }: { index: number }) {
   );
 }
 
-type Card = Parameters<typeof ogImage>[0];
+export type OgCard = Parameters<typeof ogImage>[0];
 
 // A share preview should never 500: when the metric can't load, the link
 // still unfurls with the brand card.
-export async function ogFor(build: () => Promise<Card>) {
+export async function ogFor(build: () => Promise<OgCard>) {
   try {
     return await ogImage(await build());
   } catch {
