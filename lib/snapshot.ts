@@ -5,7 +5,7 @@ import { redisConfig } from "./levels";
 type Redis = { url: string; token: string };
 type Saved<T> = { at: number; value: T };
 
-async function command<T>(redis: Redis, ...args: (string | number)[]) {
+export async function command<T>(redis: Redis, ...args: (string | number)[]) {
   const res = await fetch(redis.url, {
     method: "POST",
     headers: { Authorization: `Bearer ${redis.token}` },

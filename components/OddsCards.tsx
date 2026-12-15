@@ -20,7 +20,8 @@ import {
   Rocket,
   type LucideIcon,
 } from "lucide-react";
-import type { Odds, Survivor, Venue } from "@/lib/metrics/odds";
+import type { JourneyWindow, Odds, Survivor, Venue } from "@/lib/metrics/odds";
+import { WindowTabs } from "./WindowTabs";
 import { VolumeBars } from "./charts/DailyBars";
 import { Sparkline } from "./charts/Sparkline";
 import { ExpandableTable } from "./ExpandableTable";
@@ -32,7 +33,6 @@ import { Reveal } from "@/components/Reveal";
 
 const whole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const twoSig = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 2 });
-const oneDecimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 
 function share(part: number, total: number) {
   if (!total || !part) return "none";
@@ -42,21 +42,32 @@ function share(part: number, total: number) {
     : `1 in ${twoSig.format(total / part)}`;
 }
 
-type Face = { src: string | null; label: string };
+type Face = { src: string | null; label: string; href?: string };
 
 function LogoStack({ faces }: { faces: Face[] }) {
   if (!faces.length) return null;
   return (
     <span className="flex gap-1">
-      {faces.slice(0, 4).map((f, i) => (
-        <span
-          key={`${f.label}-${i}`}
-          title={f.label}
-          className="border-line-strong border"
-        >
-          <Logo {...f} className="size-5" />
-        </span>
-      ))}
+      {faces.slice(0, 4).map((f, i) =>
+        f.href ? (
+          <Link
+            key={`${f.label}-${i}`}
+            href={f.href}
+            title={`${f.label}: open details`}
+            className="border-line-strong hover:border-accent border transition-[transform,border-color] hover:z-10 hover:scale-125"
+          >
+            <Logo src={f.src} label={f.label} className="size-5" />
+          </Link>
+        ) : (
+          <span
+            key={`${f.label}-${i}`}
+            title={f.label}
+            className="border-line-strong border"
+          >
+            <Logo src={f.src} label={f.label} className="size-5" />
+          </span>
+        ),
+      )}
     </span>
   );
 }
@@ -356,119 +367,209 @@ function Volume({ venue }: { venue: Venue | null }) {
   );
 }
 
-function Funnel({ odds }: { odds: Odds }) {
-  const faces = (list: { image: string | null; symbol: string }[]) =>
-    list.map((s) => ({ src: s.image, label: s.symbol }));
-  const steps = [
+type Step = {
+  icon: LucideIcon;
+  count: number;
+  value: string;
+  label: string;
+  conversion?: string;
+  estimate?: string;
+  faces: Face[];
+};
+
+function windowSteps(odds: Odds, w: JourneyWindow): Step[] {
+  const faces = (
+    list: { image: string | null; symbol: string; href?: string }[],
+  ) => list.map((s) => ({ src: s.image, label: s.symbol, href: s.href }));
+  const estimate = w.estimatedDays
+    ? `${w.estimatedDays} of ${w.days} days estimated from the saved days' average`
+    : undefined;
+  return [
     {
       icon: Rocket,
-      count: odds.launched,
-      value: whole.format(odds.launched),
+      count: w.launched,
+      value: whole.format(w.launched),
       label: "Launched",
+      estimate,
       faces: faces(odds.launchFaces),
     },
     {
       icon: ArrowLeftRight,
-      count: odds.graduated,
-      value: whole.format(odds.graduated),
+      count: w.graduated,
+      value: whole.format(w.graduated),
       label: "Graduated",
-      conversion: share(odds.graduated, odds.launched),
+      conversion: share(w.graduated, w.launched),
+      estimate,
       faces: faces(odds.graduateFaces),
     },
     {
       icon: Activity,
-      count: odds.alive,
-      value: whole.format(odds.alive),
+      count: w.alive,
+      value: whole.format(w.alive),
       label: "Alive 4D+",
-      conversion: share(odds.alive, odds.graduated),
-      // Alive but under the FDV bar, so this step doesn't repeat the next one's faces.
-      faces: faces(odds.survivors.filter((s) => s.fdvUsd < odds.bigFdvUsd)),
+      conversion: share(w.alive, w.graduated),
+      faces: faces(w.aliveFaces),
     },
     {
       icon: Layers,
-      count: odds.big,
-      value: whole.format(odds.big),
+      count: w.big,
+      value: whole.format(w.big),
       label: `Worth ${usd(odds.bigFdvUsd)}+`,
-      conversion: share(odds.big, odds.alive),
-      faces: faces(odds.survivors.filter((s) => s.fdvUsd >= odds.bigFdvUsd)),
+      conversion: share(w.big, w.alive),
+      faces: faces(w.bigFaces),
     },
     {
       icon: BadgeCheck,
-      count: odds.listingsPerDay,
-      value: oneDecimal.format(odds.listingsPerDay),
-      label: "Listed / day",
-      conversion: `${odds.listingDays}D avg`,
-      faces: faces(odds.listings),
+      count: w.listed,
+      value: whole.format(w.listed),
+      label: "Listed on CoinGecko",
+      conversion: `last ${w.listedDays}D`,
+      faces: faces(w.listingFaces),
     },
   ];
+}
+
+const withImage = (list: Survivor[]) =>
+  list.flatMap((s) => (s.image ? [{ image: s.image, symbol: s.symbol }] : []));
+
+// Before the first journey snapshot exists, the funnel shows the single cohort day.
+function legacySteps(odds: Odds): Step[] {
+  return windowSteps(odds, {
+    days: 1,
+    from: odds.cohortStart,
+    launched: odds.launched,
+    graduated: odds.graduated,
+    alive: odds.alive,
+    big: odds.big,
+    listed: odds.listingCount,
+    listedDays: odds.listingDays,
+    estimatedDays: 0,
+    aliveFaces: withImage(
+      odds.survivors.filter((s) => s.fdvUsd < odds.bigFdvUsd),
+    ),
+    bigFaces: withImage(
+      odds.survivors.filter((s) => s.fdvUsd >= odds.bigFdvUsd),
+    ),
+    listingFaces: odds.listings.map((l) => ({
+      image: l.image,
+      symbol: l.symbol,
+      href: `/token/${l.id}`,
+    })),
+  });
+}
+
+function Steps({ steps }: { steps: Step[] }) {
   const last = steps.length - 1;
   // Log scale: on a linear one every step after the first would be invisible.
+  const top = steps[0].count;
   const scale = (n: number) =>
-    Math.max(Math.log10(n + 1) / Math.log10(odds.launched + 1), 0.04) * 100;
+    Math.max(Math.log10(n + 1) / Math.log10(top + 1), 0.04) * 100;
   return (
-    <Panel
-      title="The journey"
-      shareAs="the-journey"
-      icon={Route}
-      sub={`Cohort ${cohortDay(odds)}, 4D+`}
-      info={
-        <>
-          Alive: {usd(odds.rule.minLiquidityUsd)}+ liquidity and{" "}
-          {usd(odds.rule.minVolume24hUsd)}+ traded in 24h. Launches and
-          graduations are sampled across the day (UTC). Listings are a{" "}
-          {odds.listingDays}-day average, so the last step is a different
-          cohort. Bars use a log scale.
-        </>
-      }
+    <ol
+      aria-label="pump.fun funnel"
+      className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-5 lg:gap-0"
     >
-      <ol
-        aria-label="pump.fun funnel"
-        className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-5 lg:gap-0"
-      >
-        {steps.map((s, i) => {
-          const end = i === last;
-          return (
-            <li
-              key={s.label}
-              className="border-line flex flex-col gap-4 lg:border-l lg:px-5 lg:first:border-l-0 lg:first:pl-0 lg:last:pr-0"
-            >
-              <div className="flex items-center justify-between">
-                <span className="bg-accent/15 text-accent flex size-9 items-center justify-center rounded-full">
-                  <s.icon size={16} aria-hidden />
+      {steps.map((s, i) => {
+        const end = i === last;
+        return (
+          <li
+            key={s.label}
+            className="border-line flex flex-col gap-4 lg:border-l lg:px-5 lg:first:border-l-0 lg:first:pl-0 lg:last:pr-0"
+          >
+            <div className="flex items-center justify-between">
+              <span className="bg-accent/15 text-accent flex size-9 items-center justify-center rounded-full">
+                <s.icon size={16} aria-hidden />
+              </span>
+              {s.conversion && (
+                <span className="bg-surface-pill text-ink-secondary flex items-center gap-1 px-1.5 py-0.5 font-mono text-xs whitespace-nowrap">
+                  <ChevronRight size={10} aria-hidden />
+                  {s.conversion}
                 </span>
-                {s.conversion && (
-                  <span className="bg-surface-pill text-ink-secondary flex items-center gap-1 px-1.5 py-0.5 font-mono text-xs whitespace-nowrap">
-                    <ChevronRight size={10} aria-hidden />
-                    {s.conversion}
-                  </span>
-                )}
-              </div>
-              <div className="flex flex-col gap-1">
+              )}
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="flex items-baseline gap-2">
                 <span
                   className={`font-mono text-3xl leading-none font-semibold tabular-nums ${end ? "text-accent" : ""}`}
                 >
                   {s.value}
                 </span>
-                <span className="text-ink-secondary text-sm">{s.label}</span>
-              </div>
-              <span className="bg-surface-pill block h-1.5">
-                <span
-                  className="anim-wipe bg-accent block h-full"
-                  style={
-                    {
-                      width: `${scale(s.count)}%`,
-                      "--i": i,
-                    } as React.CSSProperties
-                  }
-                />
+                {s.estimate && (
+                  <span
+                    className="text-ink-muted cursor-help font-mono text-xs"
+                    title={s.estimate}
+                  >
+                    est.
+                  </span>
+                )}
               </span>
-              <span className="flex h-5 lg:mt-auto">
-                <LogoStack faces={s.faces} />
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+              <span className="text-ink-secondary text-sm">{s.label}</span>
+            </div>
+            <span className="bg-surface-pill block h-1.5">
+              <span
+                className="anim-wipe bg-accent block h-full transition-[width] duration-500"
+                style={
+                  {
+                    width: `${scale(s.count)}%`,
+                    "--i": i,
+                  } as React.CSSProperties
+                }
+              />
+            </span>
+            <span className="flex h-5 lg:mt-auto">
+              <LogoStack faces={s.faces} />
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+const dayLabel = (t: number) => shortDate(t).replace(/, \d{4}$/, "");
+
+function Funnel({ odds }: { odds: Odds }) {
+  const windows = odds.journey;
+  return (
+    <Panel
+      title="The journey"
+      shareAs="the-journey"
+      icon={Route}
+      sub="pump.fun launches, 4D+ old"
+      info={
+        <>
+          Each window is whole UTC launch days, the newest at least four days
+          old. Alive: {usd(odds.rule.minLiquidityUsd)}+ liquidity and{" "}
+          {usd(odds.rule.minVolume24hUsd)}+ traded in 24h. Launches and
+          graduations are sampled across each day; a day not yet saved takes the
+          average of the saved ones and is marked est. Listings count the most
+          recent days, so the last step is a different cohort. Bars use a log
+          scale.
+        </>
+      }
+    >
+      {windows?.length ? (
+        <WindowTabs
+          label="Cohort window"
+          options={windows.map((w) => `${w.days}D`)}
+          notes={windows.map((w) =>
+            w.days === 1
+              ? `Cohort ${dayLabel(w.from)}`
+              : `Cohort ${dayLabel(w.from)} to ${dayLabel(odds.cohortStart)}`,
+          )}
+        >
+          {windows.map((w) => (
+            <Steps key={w.days} steps={windowSteps(odds, w)} />
+          ))}
+        </WindowTabs>
+      ) : (
+        <>
+          <p className="text-ink-secondary font-mono text-xs">
+            Cohort {dayLabel(odds.cohortStart)}
+          </p>
+          <Steps steps={legacySteps(odds)} />
+        </>
+      )}
     </Panel>
   );
 }

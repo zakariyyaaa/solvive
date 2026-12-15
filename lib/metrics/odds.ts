@@ -10,7 +10,8 @@ import {
 import { ALIVE_RULE } from "../launchpads";
 import { inParallel } from "../report";
 import { isAlive, num } from "../survival";
-import { snapshot } from "../snapshot";
+import { command, snapshot } from "../snapshot";
+import { redisConfig } from "../levels";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -28,6 +29,11 @@ const GRAD_SAMPLES = 12;
 const GRAD_SAMPLE_MS = HOUR / 2;
 const BIG_FDV_USD = 100_000;
 const LISTING_DAYS = 14;
+const JOURNEY_DAYS = [1, 7, 14];
+// Launch pools that never traded are gone after about seven days, so an older day can
+// only be counted from history saved while it was still whole.
+const RECOVERABLE_MS = 7 * DAY;
+const HISTORY_TTL_S = 60 * 24 * 3600;
 // A cold cohort day is ~120 calls (then kept for the day). The megafilter throttles
 // bursts well below the plan's 500 a minute, so two streams at a time.
 const STREAMS = 2;
@@ -59,7 +65,24 @@ export type Venue = {
   rolling: { t: number; usd: number }[];
 };
 
+export type JourneyWindow = {
+  days: number;
+  from: number;
+  launched: number;
+  graduated: number;
+  alive: number;
+  big: number;
+  listed: number;
+  listedDays: number;
+  // Days whose launch and graduation counts are the average of the saved days.
+  estimatedDays: number;
+  aliveFaces: Face[];
+  bigFaces: Face[];
+  listingFaces: Face[];
+};
+
 export type Odds = {
+  journey?: JourneyWindow[];
   cohortStart: number;
   launched: number;
   graduated: number;
@@ -195,10 +218,10 @@ async function cohortCounts(dayStart: number) {
 }
 
 // Survivors are few, so the megafilter does the alive test and returns only them.
-async function aliveGraduates(dayStart: number) {
+async function aliveGraduates(from: number, to: number) {
   const pools = await allPages({
     dexes: "pumpswap",
-    ...createdBetween(dayStart, dayStart + DAY),
+    ...createdBetween(from, to),
     reserve_in_usd_min: ALIVE_RULE.minLiquidityUsd,
     h24_volume_usd_min: ALIVE_RULE.minVolume24hUsd,
   });
@@ -394,7 +417,8 @@ async function pumpswapVolume(): Promise<Venue | null> {
   }
 }
 
-export type Face = { image: string; symbol: string };
+// href is missing on faces saved before logos linked to token pages.
+export type Face = { image: string; symbol: string; href?: string };
 
 const FACES = 4;
 
@@ -405,7 +429,13 @@ async function facesOf(mints: string[]): Promise<Face[]> {
     return tokens
       .flatMap((t) =>
         t.attributes.image_url && t.attributes.image_url !== "missing.png"
-          ? [{ image: t.attributes.image_url, symbol: t.attributes.symbol }]
+          ? [
+              {
+                image: t.attributes.image_url,
+                symbol: t.attributes.symbol,
+                href: `/token/${t.attributes.address}`,
+              },
+            ]
           : [],
       )
       .slice(0, FACES);
@@ -419,23 +449,30 @@ export const getOdds = () => snapshot("odds", HOUR, buildOdds);
 async function buildOdds(): Promise<Odds> {
   const now = Date.now();
   const dayStart = cohortDayStart(now);
-  const [listed, cohort, alive] = await Promise.all([
+  const widest = Math.max(...JOURNEY_DAYS);
+  const [listed, cohort, aliveWide] = await Promise.all([
     pumpListings(now),
     cohortCounts(dayStart),
-    aliveGraduates(dayStart),
+    aliveGraduates(dayStart - (widest - 1) * DAY, dayStart + DAY),
   ]);
+  const alive = aliveWide.filter((p) => createdAt(p) >= dayStart);
   const big = alive.filter((p) => num(p.attributes.fdv_usd) >= BIG_FDV_USD);
   const { launched, graduated } = cohort;
-  const [survivors, logo, pumpswap, launchFaces, graduateFaces] =
+  const [survivors, logo, pumpswap, launchFaces, graduateFaces, journey] =
     await Promise.all([
       survivorsOf(alive),
       pumpLogo(),
       pumpswapVolume(),
       facesOf(cohort.launchSample),
       facesOf(cohort.graduateSample),
+      buildJourney(now, dayStart, cohort, aliveWide, listed).catch((e) => {
+        console.error("journey failed:", e instanceof Error ? e.message : e);
+        return undefined;
+      }),
     ]);
 
   return {
+    journey,
     cohortStart: dayStart,
     launched: Math.round(launched),
     graduated: Math.round(graduated),
@@ -455,4 +492,132 @@ async function buildOdds(): Promise<Odds> {
     rule: ALIVE_RULE,
     bigFdvUsd: BIG_FDV_USD,
   };
+}
+
+const createdAt = (p: Pool) => Date.parse(p.attributes.pool_created_at);
+
+type DayCounts = { launched: number; graduated: number };
+const historyKey = (day: number) => `solvive:cohort:${day}`;
+
+async function readHistory(days: number[]) {
+  const saved = new Map<number, DayCounts>();
+  const redis = redisConfig();
+  if (!redis) return saved;
+  const raw = await command<(string | null)[]>(
+    redis,
+    "MGET",
+    ...days.map(historyKey),
+  ).catch(() => []);
+  days.forEach((d, i) => {
+    if (raw[i]) saved.set(d, JSON.parse(raw[i]!) as DayCounts);
+  });
+  return saved;
+}
+
+async function saveHistory(entries: [number, DayCounts][]) {
+  const redis = redisConfig();
+  if (!redis) return;
+  await Promise.all(
+    entries.map(([d, c]) =>
+      command(
+        redis,
+        "SET",
+        historyKey(d),
+        JSON.stringify(c),
+        "EX",
+        HISTORY_TTL_S,
+      ),
+    ),
+  ).catch(() => null);
+}
+
+// Every cohort day is saved while it can still be counted whole, so the wider
+// windows fill in with real days; until then a missing day takes the average.
+async function dailyCounts(
+  now: number,
+  dayStart: number,
+  cohort: DayCounts,
+  days: number,
+) {
+  const all = Array.from({ length: days }, (_, i) => dayStart - i * DAY);
+  const saved = await readHistory(all);
+  const fresh: [number, DayCounts][] = [
+    [dayStart, { launched: cohort.launched, graduated: cohort.graduated }],
+  ];
+  const recoverable = all.filter(
+    (d) => d !== dayStart && !saved.has(d) && d >= now - RECOVERABLE_MS,
+  );
+  const counted = await Promise.all(
+    recoverable.map((d) => cohortCounts(d).catch(() => null)),
+  );
+  recoverable.forEach((d, i) => {
+    const c = counted[i];
+    if (c) fresh.push([d, { launched: c.launched, graduated: c.graduated }]);
+  });
+  for (const [d, c] of fresh) saved.set(d, c);
+  await saveHistory(fresh);
+  return { all, saved };
+}
+
+async function buildJourney(
+  now: number,
+  dayStart: number,
+  cohort: DayCounts,
+  aliveWide: Pool[],
+  listed: { listings: Listing[]; days: number },
+): Promise<JourneyWindow[]> {
+  const { all, saved } = await dailyCounts(
+    now,
+    dayStart,
+    cohort,
+    Math.max(...JOURNEY_DAYS),
+  );
+  const known = [...saved.values()];
+  const mean = (k: keyof DayCounts) =>
+    known.reduce((s, c) => s + c[k], 0) / known.length;
+  const byFdv = (pools: Pool[]) =>
+    [...pools]
+      .sort((a, b) => num(b.attributes.fdv_usd) - num(a.attributes.fdv_usd))
+      .map((p) => tokenAddress(p.relationships.base_token.data.id))
+      .slice(0, FACE_POOL);
+
+  return Promise.all(
+    JOURNEY_DAYS.map(async (days) => {
+      const window = all.slice(0, days);
+      const missing = window.filter((d) => !saved.has(d)).length;
+      const sum = (k: keyof DayCounts) =>
+        window.reduce((s, d) => s + (saved.get(d)?.[k] ?? 0), 0) +
+        missing * mean(k);
+      const from = dayStart - (days - 1) * DAY;
+      const alive = aliveWide.filter((p) => createdAt(p) >= from);
+      const big = alive.filter((p) => num(p.attributes.fdv_usd) >= BIG_FDV_USD);
+      const recent = listed.listings.filter(
+        (l) => now - l.listedAt <= days * DAY,
+      );
+      const [aliveFaces, bigFaces] = await Promise.all([
+        facesOf(
+          byFdv(alive.filter((p) => num(p.attributes.fdv_usd) < BIG_FDV_USD)),
+        ),
+        facesOf(byFdv(big)),
+      ]);
+      return {
+        days,
+        from,
+        launched: Math.round(sum("launched")),
+        graduated: Math.round(sum("graduated")),
+        alive: alive.length,
+        big: big.length,
+        listed: recent.length,
+        listedDays: Math.min(days, listed.days),
+        estimatedDays: missing,
+        aliveFaces,
+        bigFaces,
+        listingFaces: recent.slice(0, FACES).map((l) => ({
+          image: l.image,
+          symbol: l.symbol,
+          href: `/token/${l.id}`,
+        })),
+      };
+    }),
+  );
 }
