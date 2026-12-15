@@ -420,7 +420,7 @@ async function pumpswapVolume(): Promise<Venue | null> {
 // href is missing on faces saved before logos linked to token pages.
 export type Face = { image: string; symbol: string; href?: string };
 
-const FACES = 4;
+const FACES = 12;
 
 async function facesOf(mints: string[]): Promise<Face[]> {
   if (!mints.length) return [];

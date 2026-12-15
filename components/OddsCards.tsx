@@ -47,8 +47,8 @@ type Face = { src: string | null; label: string; href?: string };
 function LogoStack({ faces }: { faces: Face[] }) {
   if (!faces.length) return null;
   return (
-    <span className="flex gap-1">
-      {faces.slice(0, 4).map((f, i) =>
+    <span className="flex flex-wrap gap-1">
+      {faces.slice(0, 12).map((f, i) =>
         f.href ? (
           <Link
             key={`${f.label}-${i}`}
@@ -516,7 +516,7 @@ function Steps({ steps }: { steps: Step[] }) {
                 }
               />
             </span>
-            <span className="flex h-5 lg:mt-auto">
+            <span className="flex min-h-5 lg:mt-auto">
               <LogoStack faces={s.faces} />
             </span>
           </li>
